@@ -1,0 +1,11 @@
+node_modules/
+.env
+server/uploads/
+client/dist/
+.DS_Store
+CLAUDE.local.md
+.claude/settings.local.json
+CLAUDE.md
+docs/
+CLAUDE.local.md
+server/CAU-TRUC.md
