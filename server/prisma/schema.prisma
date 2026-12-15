@@ -1,0 +1,553 @@
+// Schema CSDL của vCraft: 21 bảng, viết theo docs/schema.md.
+// Đổi gì ở file này phải báo cả nhóm và tạo migration mới (không sửa migration cũ).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// =====================================================================
+// Enum: dùng enum của ORM thay cho VARCHAR + CHECK (docs/schema.md, phần quy ước)
+// =====================================================================
+
+enum Role {
+  ADMIN
+  ARTISAN
+  BUYER
+}
+
+enum UserStatus {
+  PENDING
+  ACTIVE
+  REJECTED
+  LOCKED
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+// Đơn vị tính dùng chung cho danh mục, sản phẩm và yêu cầu báo giá
+enum Unit {
+  MET
+  CHIEC
+  BO
+}
+
+enum ProductStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+}
+
+enum BatchStatus {
+  IN_PROGRESS
+  COMPLETED
+}
+
+// Các công đoạn gợi ý của nghề lụa; không bắt buộc đủ hay đúng thứ tự
+enum MilestoneStage {
+  NHAP_TO
+  XU_LY_TO
+  NHUOM_SOI
+  MAC_CUI
+  DET
+  HOAN_THIEN
+  THANH_PHAM
+  KHAC
+}
+
+// Máy trạng thái báo giá (Đề 4.2)
+enum QuoteStatus {
+  DRAFT
+  SENT
+  BIDDING
+  ACCEPTED
+  IN_PRODUCTION
+  DELIVERED
+  CANCELLED
+}
+
+enum BidStatus {
+  SUBMITTED
+  WITHDRAWN
+  ACCEPTED
+  REJECTED
+}
+
+enum NewsType {
+  GIA_NGUYEN_LIEU
+  LICH_CAT_DIEN
+  CHINH_SACH
+  SU_KIEN
+}
+
+enum NewsStatus {
+  DRAFT
+  PUBLISHED
+  HIDDEN
+}
+
+enum NotificationType {
+  QUOTE_NEW
+  BID_RECEIVED
+  BID_ACCEPTED
+  BID_REJECTED
+  QUOTE_CANCELLED
+  QUOTE_DELIVERED
+  ACCOUNT_APPROVED
+  ACCOUNT_REJECTED
+}
+
+// =====================================================================
+// Người dùng và phân quyền
+// =====================================================================
+
+model User {
+  id            Int        @id @default(autoincrement())
+  email         String     @unique @db.VarChar(255) // lưu chữ thường
+  passwordHash  String     @map("password_hash") @db.VarChar(255)
+  fullName      String     @map("full_name") @db.VarChar(120)
+  phone         String?    @db.VarChar(20)
+  avatarImageId Int?       @map("avatar_image_id")
+  role          Role
+  status        UserStatus
+  lastLoginAt   DateTime?  @map("last_login_at")
+  createdAt     DateTime   @default(now()) @map("created_at")
+  updatedAt     DateTime   @updatedAt @map("updated_at")
+
+  avatarImage          Image?               @relation("UserAvatar", fields: [avatarImageId], references: [id], onDelete: Restrict)
+  uploadedImages       Image[]              @relation("ImageUploader")
+  applications         ArtisanApplication[] @relation("ApplicationApplicant")
+  reviewedApplications ArtisanApplication[] @relation("ApplicationReviewer")
+  workshop             Workshop?
+  quoteRequests        QuoteRequest[]
+  quoteStatusChanges   QuoteStatusHistory[]
+  news                 News[]
+  notifications        Notification[]
+
+  @@map("users")
+}
+
+// Bảng phiên của @quixo3/prisma-session-store; tên trường theo đúng mặc định của thư viện
+model Session {
+  id        String   @id
+  sid       String   @unique
+  data      String   @db.Text // JSON dạng chuỗi, chứa userId và role
+  expiresAt DateTime @map("expires")
+
+  @@map("session")
+}
+
+// Hồ sơ xin làm nghệ nhân. Bảng riêng để giữ lịch sử: bị từ chối thì nộp hồ sơ mới
+model ArtisanApplication {
+  id              Int               @id @default(autoincrement())
+  userId          Int               @map("user_id")
+  householdName   String            @map("household_name") @db.VarChar(150)
+  address         String            @db.VarChar(255)
+  evidenceImageId Int               @map("evidence_image_id") // ảnh giấy xác nhận của thôn/Hội làng nghề
+  note            String?           @db.Text
+  status          ApplicationStatus
+  reviewedById    Int?              @map("reviewed_by")
+  reviewedAt      DateTime?         @map("reviewed_at")
+  rejectReason    String?           @map("reject_reason") @db.VarChar(500) // bắt buộc khi REJECTED (kiểm tra ở service)
+  createdAt       DateTime          @default(now()) @map("created_at")
+  updatedAt       DateTime          @updatedAt @map("updated_at")
+
+  user          User  @relation("ApplicationApplicant", fields: [userId], references: [id], onDelete: Restrict)
+  evidenceImage Image @relation("ApplicationEvidence", fields: [evidenceImageId], references: [id], onDelete: Restrict)
+  reviewedBy    User? @relation("ApplicationReviewer", fields: [reviewedById], references: [id], onDelete: Restrict)
+
+  @@map("artisan_applications")
+}
+
+// =====================================================================
+// Xưởng
+// =====================================================================
+
+// Mỗi nghệ nhân đúng một xưởng (owner_id UNIQUE); cũng là nguồn dữ liệu ghim bản đồ (Đề 4.3)
+model Workshop {
+  id               Int      @id @default(autoincrement())
+  ownerId          Int      @unique @map("owner_id")
+  slug             String   @unique @db.VarChar(160) // sinh một lần lúc duyệt, không đổi khi sửa tên
+  name             String   @db.VarChar(150)
+  tagline          String?  @db.VarChar(255)
+  story            String?  @db.Text
+  foundedYear      Int?     @map("founded_year")
+  generation       Int?
+  address          String   @db.VarChar(255)
+  latitude         Decimal  @db.Decimal(9, 6)
+  longitude        Decimal  @db.Decimal(9, 6)
+  phone            String?  @db.VarChar(20)
+  coverImageId     Int?     @map("cover_image_id")
+  isOpenForVisit   Boolean  @default(false) @map("is_open_for_visit")
+  visitHours       String?  @map("visit_hours") @db.VarChar(120)
+  visitExperiences String?  @map("visit_experiences") @db.VarChar(255)
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  owner        User               @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  coverImage   Image?             @relation("WorkshopCover", fields: [coverImageId], references: [id], onDelete: Restrict)
+  images       WorkshopImage[]
+  categories   WorkshopCategory[]
+  certificates Certificate[]
+  products     Product[]
+  batches      Batch[]
+  bids         Bid[]
+
+  @@map("workshops")
+}
+
+// Thư viện ảnh xưởng; PUT /api/artisan/workshop/images thay cả danh sách
+model WorkshopImage {
+  id         Int      @id @default(autoincrement())
+  workshopId Int      @map("workshop_id")
+  imageId    Int      @map("image_id")
+  caption    String?  @db.VarChar(255)
+  sortOrder  Int      @default(0) @map("sort_order")
+  createdAt  DateTime @default(now()) @map("created_at")
+  updatedAt  DateTime @updatedAt @map("updated_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  image    Image    @relation(fields: [imageId], references: [id], onDelete: Restrict)
+
+  @@map("workshop_images")
+}
+
+// Bảng nối: danh mục xưởng làm được, dùng để báo cho "hộ phù hợp" khi có yêu cầu báo giá
+model WorkshopCategory {
+  workshopId Int @map("workshop_id")
+  categoryId Int @map("category_id")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id], onDelete: Cascade)
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@id([workshopId, categoryId])
+  @@map("workshop_categories")
+}
+
+model Certificate {
+  id         Int       @id @default(autoincrement())
+  workshopId Int       @map("workshop_id")
+  name       String    @db.VarChar(200)
+  issuer     String?   @db.VarChar(200)
+  issuedDate DateTime? @map("issued_date") @db.Date
+  imageId    Int?      @map("image_id")
+  createdAt  DateTime  @default(now()) @map("created_at")
+  updatedAt  DateTime  @updatedAt @map("updated_at")
+
+  workshop Workshop @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  image    Image?   @relation("CertificateImage", fields: [imageId], references: [id], onDelete: Restrict)
+
+  @@map("certificates")
+}
+
+// =====================================================================
+// Sản phẩm và ảnh
+// =====================================================================
+
+// Mọi ảnh đều qua bảng này; backend sinh 3 bản WebP 400/800/1600 px (Đề 4.4)
+model Image {
+  id           Int      @id @default(autoincrement())
+  uploaderId   Int      @map("uploader_id") // để kiểm tra quyền khi gắn ảnh
+  originalPath String   @map("original_path") @db.VarChar(255) // ảnh gốc, không phục vụ ra ngoài
+  largePath    String   @map("large_path") @db.VarChar(255)
+  mediumPath   String   @map("medium_path") @db.VarChar(255)
+  thumbPath    String   @map("thumb_path") @db.VarChar(255)
+  width        Int
+  height       Int
+  mimeType     String   @map("mime_type") @db.VarChar(40)
+  sizeBytes    Int      @map("size_bytes")
+  altText      String?  @map("alt_text") @db.VarChar(255)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  uploader User @relation("ImageUploader", fields: [uploaderId], references: [id], onDelete: Restrict)
+
+  // Các chỗ đang dùng ảnh; còn chỗ nào dùng thì không xóa được (IMAGE_IN_USE)
+  userAvatars          User[]               @relation("UserAvatar")
+  applicationEvidences ArtisanApplication[] @relation("ApplicationEvidence")
+  workshopCovers       Workshop[]           @relation("WorkshopCover")
+  workshopImages       WorkshopImage[]
+  certificates         Certificate[]        @relation("CertificateImage")
+  productCovers        Product[]            @relation("ProductCover")
+  productImages        ProductImage[]
+  batchCovers          Batch[]              @relation("BatchCover")
+  milestoneImages      MilestoneImage[]
+  quoteRequestImages   QuoteRequestImage[]
+  newsCovers           News[]               @relation("NewsCover")
+
+  @@map("images")
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(100)
+  slug        String   @unique @db.VarChar(120)
+  defaultUnit Unit     @map("default_unit") // gợi ý đơn vị khi đăng sản phẩm
+  sortOrder   Int      @default(0) @map("sort_order")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  workshops     WorkshopCategory[]
+  products      Product[]
+  quoteRequests QuoteRequest[]
+
+  @@map("categories")
+}
+
+// Chỉ để trưng bày, không bán lẻ online. Ẩn bằng status, không xóa cứng
+model Product {
+  id           Int           @id @default(autoincrement())
+  workshopId   Int           @map("workshop_id")
+  categoryId   Int           @map("category_id")
+  batchId      Int?          @map("batch_id") // bắt buộc khi PUBLISHED (kiểm tra ở service)
+  slug         String        @unique @db.VarChar(180)
+  name         String        @db.VarChar(180)
+  description  String?       @db.Text
+  material     String?       @db.VarChar(100)
+  pattern      String?       @db.VarChar(100)
+  color        String?       @db.VarChar(50)
+  price        Decimal       @db.Decimal(14, 0) // VND trên một đơn vị, ≥ 0
+  unit         Unit
+  stockQty     Decimal       @map("stock_qty") @db.Decimal(10, 2) // số lẻ được vì lụa bán theo mét
+  isUnique     Boolean       @default(false) @map("is_unique")
+  coverImageId Int?          @map("cover_image_id")
+  status       ProductStatus
+  createdAt    DateTime      @default(now()) @map("created_at")
+  updatedAt    DateTime      @updatedAt @map("updated_at")
+
+  workshop   Workshop       @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  category   Category       @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  batch      Batch?         @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  coverImage Image?         @relation("ProductCover", fields: [coverImageId], references: [id], onDelete: Restrict)
+  images     ProductImage[]
+
+  @@index([categoryId, status, createdAt])
+  @@index([workshopId, status])
+  @@index([batchId])
+  @@map("products")
+}
+
+model ProductImage {
+  productId Int @map("product_id")
+  imageId   Int @map("image_id")
+  sortOrder Int @default(0) @map("sort_order")
+
+  product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  image   Image   @relation(fields: [imageId], references: [id], onDelete: Cascade)
+
+  @@id([productId, imageId])
+  @@map("product_images")
+}
+
+// =====================================================================
+// Lô và truy xuất nguồn gốc (Đề 4.1)
+// =====================================================================
+
+// Một lô = một cây vải. QR sinh từ code mỗi khi cần, không lưu ảnh QR
+model Batch {
+  id           Int         @id @default(autoincrement())
+  workshopId   Int         @map("workshop_id")
+  code         String      @unique @db.VarChar(20) // ngẫu nhiên, ví dụ VP-7K3Q9A
+  name         String      @db.VarChar(180)
+  material     String?     @db.VarChar(100)
+  pattern      String?     @db.VarChar(100)
+  lengthM      Decimal?    @map("length_m") @db.Decimal(8, 2)
+  story        String?     @db.Text
+  coverImageId Int?        @map("cover_image_id")
+  startedOn    DateTime    @map("started_on") @db.Date
+  completedOn  DateTime?   @map("completed_on") @db.Date
+  status       BatchStatus
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  workshop      Workshop            @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  coverImage    Image?              @relation("BatchCover", fields: [coverImageId], references: [id], onDelete: Restrict)
+  milestones    BatchMilestone[]
+  products      Product[]
+  quoteRequests QuoteRequestBatch[]
+
+  @@map("batches")
+}
+
+model BatchMilestone {
+  id          Int            @id @default(autoincrement())
+  batchId     Int            @map("batch_id")
+  stage       MilestoneStage
+  title       String         @db.VarChar(180)
+  description String?        @db.Text
+  happenedOn  DateTime       @map("happened_on") @db.Date // từ started_on của lô đến hôm nay
+  sortOrder   Int            @map("sort_order")
+  createdAt   DateTime       @default(now()) @map("created_at")
+  updatedAt   DateTime       @updatedAt @map("updated_at")
+
+  batch  Batch            @relation(fields: [batchId], references: [id], onDelete: Restrict)
+  images MilestoneImage[]
+
+  @@index([batchId, sortOrder])
+  @@map("batch_milestones")
+}
+
+model MilestoneImage {
+  milestoneId Int @map("milestone_id")
+  imageId     Int @map("image_id")
+  sortOrder   Int @default(0) @map("sort_order")
+
+  milestone BatchMilestone @relation(fields: [milestoneId], references: [id], onDelete: Cascade)
+  image     Image          @relation(fields: [imageId], references: [id], onDelete: Cascade)
+
+  @@id([milestoneId, imageId])
+  @@map("milestone_images")
+}
+
+// =====================================================================
+// Báo giá (Đề 4.2)
+// =====================================================================
+
+model QuoteRequest {
+  id              Int         @id @default(autoincrement())
+  code            String      @unique @db.VarChar(20) // ví dụ BG-2026-0042
+  buyerId         Int         @map("buyer_id")
+  categoryId      Int         @map("category_id")
+  title           String      @db.VarChar(200)
+  description     String      @db.Text
+  quantity        Decimal     @db.Decimal(12, 2)
+  unit            Unit
+  budgetMax       Decimal?    @map("budget_max") @db.Decimal(14, 0)
+  neededBy        DateTime    @map("needed_by") @db.Date
+  biddingClosesAt DateTime    @map("bidding_closes_at") // phải trước needed_by
+  deliveryAddress String      @map("delivery_address") @db.VarChar(255)
+  status          QuoteStatus
+  // Chỉ chấp nhận một giá chào; UNIQUE để một giá chào không thắng hai yêu cầu
+  acceptedBidId   Int?        @unique @map("accepted_bid_id")
+  // Optimistic locking: UPDATE ... WHERE version = ? ; sai thì 409 QUOTE_VERSION_CONFLICT
+  version         Int         @default(0)
+  sentAt          DateTime?   @map("sent_at")
+  acceptedAt      DateTime?   @map("accepted_at")
+  deliveredAt     DateTime?   @map("delivered_at")
+  createdAt       DateTime    @default(now()) @map("created_at")
+  updatedAt       DateTime    @updatedAt @map("updated_at")
+
+  buyer         User                 @relation(fields: [buyerId], references: [id], onDelete: Restrict)
+  category      Category             @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  acceptedBid   Bid?                 @relation("AcceptedBid", fields: [acceptedBidId], references: [id], onDelete: Restrict)
+  bids          Bid[]                @relation("QuoteBids")
+  images        QuoteRequestImage[]
+  statusHistory QuoteStatusHistory[]
+  batches       QuoteRequestBatch[]
+
+  @@index([buyerId, status])
+  @@index([categoryId, status])
+  @@map("quote_requests")
+}
+
+model QuoteRequestImage {
+  quoteRequestId Int @map("quote_request_id")
+  imageId        Int @map("image_id")
+
+  quoteRequest QuoteRequest @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
+  image        Image        @relation(fields: [imageId], references: [id], onDelete: Cascade)
+
+  @@id([quoteRequestId, imageId])
+  @@map("quote_request_images")
+}
+
+model Bid {
+  id             Int       @id @default(autoincrement())
+  quoteRequestId Int       @map("quote_request_id")
+  workshopId     Int       @map("workshop_id")
+  unitPrice      Decimal   @map("unit_price") @db.Decimal(14, 0) // > 0
+  totalPrice     Decimal   @map("total_price") @db.Decimal(16, 0) // backend tính = unit_price × quantity
+  deliveryDate   DateTime  @map("delivery_date") @db.Date
+  note           String?   @db.Text
+  status         BidStatus
+  createdAt      DateTime  @default(now()) @map("created_at")
+  updatedAt      DateTime  @updatedAt @map("updated_at")
+
+  quoteRequest       QuoteRequest  @relation("QuoteBids", fields: [quoteRequestId], references: [id], onDelete: Restrict)
+  workshop           Workshop      @relation(fields: [workshopId], references: [id], onDelete: Restrict)
+  acceptedForRequest QuoteRequest? @relation("AcceptedBid")
+
+  // Mỗi hộ một giá chào cho mỗi yêu cầu
+  @@unique([quoteRequestId, workshopId])
+  @@index([workshopId, status])
+  @@map("bids")
+}
+
+// Nhật ký chuyển trạng thái; chỉ thêm, không sửa nên không có updated_at
+model QuoteStatusHistory {
+  id             Int          @id @default(autoincrement())
+  quoteRequestId Int          @map("quote_request_id")
+  fromStatus     QuoteStatus? @map("from_status") // NULL ở lần tạo
+  toStatus       QuoteStatus  @map("to_status")
+  actorId        Int?         @map("actor_id") // NULL khi hệ thống tự chuyển
+  note           String?      @db.VarChar(500)
+  createdAt      DateTime     @default(now()) @map("created_at")
+
+  quoteRequest QuoteRequest @relation(fields: [quoteRequestId], references: [id], onDelete: Restrict)
+  actor        User?        @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@map("quote_status_history")
+}
+
+// Bảng nối đơn sỉ ↔ lô làm ra nó; chỉ hộ thắng gắn/gỡ khi IN_PRODUCTION
+model QuoteRequestBatch {
+  quoteRequestId Int      @map("quote_request_id")
+  batchId        Int      @map("batch_id")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  quoteRequest QuoteRequest @relation(fields: [quoteRequestId], references: [id], onDelete: Cascade)
+  batch        Batch        @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@id([quoteRequestId, batchId])
+  @@map("quote_request_batches")
+}
+
+// =====================================================================
+// Tin tức và thông báo
+// =====================================================================
+
+model News {
+  id           Int        @id @default(autoincrement())
+  authorId     Int        @map("author_id") // chỉ Admin
+  slug         String     @unique @db.VarChar(200)
+  title        String     @db.VarChar(200)
+  type         NewsType
+  summary      String?    @db.VarChar(500)
+  content      String     @db.Text // Markdown
+  coverImageId Int?       @map("cover_image_id")
+  isPinned     Boolean    @default(false) @map("is_pinned")
+  status       NewsStatus
+  publishedAt  DateTime?  @map("published_at")
+  createdAt    DateTime   @default(now()) @map("created_at")
+  updatedAt    DateTime   @updatedAt @map("updated_at")
+
+  author     User   @relation(fields: [authorId], references: [id], onDelete: Restrict)
+  coverImage Image? @relation("NewsCover", fields: [coverImageId], references: [id], onDelete: Restrict)
+
+  @@index([status, isPinned, publishedAt])
+  @@map("news")
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int              @map("user_id")
+  type      NotificationType
+  title     String           @db.VarChar(200)
+  link      String?          @db.VarChar(255) // đường dẫn nội bộ, ví dụ /bao-gia/BG-2026-0042
+  readAt    DateTime?        @map("read_at") // NULL là chưa đọc
+  createdAt DateTime         @default(now()) @map("created_at")
+  updatedAt DateTime         @updatedAt @map("updated_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([userId, readAt, createdAt])
+  @@map("notifications")
+}
