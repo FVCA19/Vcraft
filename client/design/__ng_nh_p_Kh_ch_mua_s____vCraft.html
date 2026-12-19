@@ -1,0 +1,267 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập — vCraft Làng lụa Vạn Phúc</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="efd13a3661e124b7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'raw-silk-ivory': '#FAF6F0',
+        'champagne-cream': '#F3ECE1',
+        'surface-elevated': '#FFFFFF',
+        'deep-indigo-silk': '#162A45',
+        'warm-amber-gold': '#B87333',
+        'soft-silk-sand': '#E8DFD1',
+        'primary': '#162A45',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8EEF7',
+        'on-primary-container': '#162A45',
+        'accent': '#B87333',
+        'on-accent': '#1B1B1B',
+        'accent-container': '#FDF3E7',
+        'on-accent-container': '#7A4512',
+        'surface': '#FAF6F0',
+        'surface-container-low': '#F3ECE1',
+        'surface-container': '#E8DFD1',
+        'on-surface': '#1B1917',
+        'on-surface-muted': '#57534E',
+        'outline': '#8B7D6B',
+        'outline-variant': '#E8DFD1',
+        'status-approved': '#15803D',
+        'status-approved-bg': '#ECFDF5',
+        'on-status-approved': '#FFFFFF',
+        'status-pending': '#B45309',
+        'status-pending-bg': '#FFFBEB',
+        'status-pending-text': '#92400E',
+        'status-draft': '#57534E',
+        'status-draft-bg': '#F5F5F4',
+        'status-rejected': '#B91C1C',
+        'status-rejected-bg': '#FEF2F2',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'surface-enter': '300ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent-container selection:text-on-accent-container">
+  <main class="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface">
+    <!-- Left Half (50%): Flowing Indigo & Champagne Silk Heritage Visual -->
+    <section class="relative hidden lg:flex flex-col justify-between min-h-screen overflow-hidden bg-primary text-on-primary p-12 pr-24">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrBBK6KHkmwzHZdqj9v-FOnEprREyqesDGXYEhUrCRngsQi_bVXAfdcCRe1f4IvSAsriWf05WhV9CVSTQuUtm1K9ciCND8VUbr2MIwfsCa8_fL5JEJtFeObMeks_BFP-deOKN9pasIcwEghbrLsEZxx0uaUO4isbCaUIbYl8WmVRl5ajGEfbDug6SGLUElXquoUfT3V0otUlxCKDz4TCUEctqWl_xaYp31ROr6jfZUnMu4_T-zvzjz3rhMk" alt="Lụa tơ tằm Vạn Phúc màu chàm và vàng sâm-panh mềm mại trên khung cửi truyền thống" class="absolute inset-0 w-full h-full object-cover object-center opacity-85" data-stitch-original-src="3ee797b91bab74f4===../../images/hero_silk_waves.jpg">
+      <!-- Deep Indigo Silk Scrim for high-contrast editorial legibility -->
+      <div class="absolute inset-0 bg-gradient-to-br from-primary/90 via-primary/70 to-primary/85"></div>
+
+      <!-- Soft Organic Silk-Wave Curved Right Edge transitioning into #FAF6F0 -->
+      <svg aria-hidden="true" viewBox="0 0 120 1024" preserveAspectRatio="none" class="pointer-events-none absolute top-0 right-0 h-full w-20 text-surface fill-current z-20">
+        <path d="M120,0 L120,1024 L36,1024 C-14,820 82,660 42,460 C8,290 -8,140 52,0 Z"></path>
+      </svg>
+
+      <!-- Top Brand Mark -->
+      <div class="relative z-10 flex items-center justify-between">
+        <a href="../landing-page/TrangChuVanPhuc.html" class="inline-flex items-center gap-3 group">
+          <span class="w-10 h-10 rounded-full bg-surface-elevated/15 border border-surface-elevated/25 flex items-center justify-center">
+            <span class="material-symbols-outlined text-surface-elevated text-xl">spa</span>
+          </span>
+          <span class="flex flex-col">
+            <span class="font-display text-headline-md text-on-primary tracking-tight" data-design-text-token="headline-md">vCraft</span>
+            <span class="font-label text-label-md text-on-primary/80" data-design-text-token="label-md">Làng lụa Vạn Phúc</span>
+          </span>
+        </a>
+      </div>
+
+      <!-- Poetic Heritage Quote & Subtle Craft Provenance -->
+      <div class="relative z-10 max-w-lg flex flex-col gap-6 my-auto py-12">
+        <span class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-surface-elevated/15 border border-surface-elevated/25 text-on-primary font-label text-label-md" data-design-text-token="label-md">
+          <span class="material-symbols-outlined text-base">verified</span>
+          <span>Triển lãm số &amp; Giao thương sỉ trực tiếp</span>
+        </span>
+
+        <blockquote class="font-display italic text-headline-lg text-on-primary leading-relaxed text-balance" data-design-text-token="headline-lg">
+          “Mỗi thước lụa Vạn Phúc là một dòng chảy ký ức ngàn năm — nơi sợi tơ óng ả kết nối bàn tay nghệ nhân với thế giới.”
+        </blockquote>
+
+        <p class="font-body text-body-lg text-on-primary/85 text-pretty" data-design-text-token="body-lg">
+          Kết nối trực tiếp cùng các xưởng dệt gia truyền tại Hà Đông, đặt lô sản xuất minh bạch nguồn gốc và theo dõi nhật ký từng công đoạn.
+        </p>
+      </div>
+
+      <!-- Bottom Craft Footnote -->
+      <div class="relative z-10 flex items-center gap-4 text-on-primary/80 font-label text-label-md" data-design-text-token="label-md">
+        <span class="material-symbols-outlined text-base">location_on</span>
+        <span>Phường Vạn Phúc, Quận Hà Đông, Hà Nội</span>
+      </div>
+    </section>
+
+    <!-- Right Half (50%): Open Warm Raw-Silk Ivory Surface -->
+    <section class="flex flex-col justify-center items-center min-h-screen px-6 py-12 sm:px-14 bg-surface">
+      <div class="w-full max-w-lg flex flex-col gap-7">
+        <!-- Mobile-only Brand Header -->
+        <div class="flex lg:hidden items-center justify-between">
+          <a href="../landing-page/TrangChuVanPhuc.html" class="inline-flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-on-primary">
+              <span class="material-symbols-outlined text-lg">spa</span>
+            </span>
+            <span class="font-display text-headline-md text-primary" data-design-text-token="headline-md">vCraft</span>
+          </a>
+        </div>
+
+        <!-- Top Back Links -->
+        <div class="flex items-center justify-between gap-4">
+          <a href="ChonVaiTro.html" class="inline-flex items-center gap-1.5 text-on-surface-muted hover:text-primary transition-colors duration-state-change font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-base">arrow_back</span>
+            <span>Chọn lại vai trò</span>
+          </a>
+          <a href="../landing-page/TrangChuVanPhuc.html" class="font-label text-label-md text-on-surface-muted hover:text-primary transition-colors" data-design-text-token="label-md">
+            Về trang chủ
+          </a>
+        </div>
+
+        <!-- Heading -->
+        <div class="flex flex-col gap-2">
+          <span class="inline-flex self-start px-3 py-1 rounded-full bg-status-approved-bg text-status-approved font-label text-label-md" data-design-text-token="label-md">
+            Khách mua sỉ · BUYER
+          </span>
+          <h1 class="font-display text-headline-lg text-primary text-balance" data-design-text-token="headline-lg">
+            Đăng nhập Khách mua sỉ
+          </h1>
+          <p class="font-body text-body-md text-on-surface-muted text-pretty" data-design-text-token="body-md">
+            Chào mừng trở lại. Đăng nhập để quản lý đơn hàng sỉ và kết nối với các nghệ nhân Vạn Phúc.
+          </p>
+        </div>
+
+        <!-- Login Form directly on warm ivory surface -->
+        <form class="flex flex-col gap-5" onsubmit="event.preventDefault(); localStorage.setItem(&#39;vcraft_buyer_logged_in&#39;, &#39;1&#39;); window.location.href=&#39;../buyer-workspace/YeuCauBaoGia.html&#39;;">
+          <div class="flex flex-col gap-1.5">
+            <label for="login-email" class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">
+              Địa chỉ Email
+            </label>
+            <input id="login-email" type="email" placeholder="minhanh@thuonghieulua.vn" autocomplete="email" class="w-full rounded bg-surface-elevated border border-soft-silk-sand px-4 py-3.5 font-body text-body-md text-on-surface placeholder:text-on-surface-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition-colors duration-state-change">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <label for="login-password" class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">
+                Mật khẩu
+              </label>
+              <a href="../shared/ThongBaoTaiKhoanVaLoi.html" class="font-label text-label-md text-on-accent-container hover:underline" data-design-text-token="label-md">
+                Quên mật khẩu?
+              </a>
+            </div>
+            <div class="relative flex items-center">
+              <input id="login-password" type="password" placeholder="Nhập mật khẩu của bạn" autocomplete="current-password" class="w-full rounded bg-surface-elevated border border-soft-silk-sand px-4 py-3.5 pr-11 font-body text-body-md text-on-surface placeholder:text-on-surface-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition-colors duration-state-change">
+              <button type="button" aria-label="Hiện hoặc ẩn mật khẩu" onclick="togglePassword(&#39;login-password&#39;, this)" class="absolute right-3 text-on-surface-muted hover:text-on-surface p-1 rounded-full transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-xl">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <a href="../buyer-workspace/YeuCauBaoGia.html" onclick="localStorage.setItem(&#39;vcraft_buyer_logged_in&#39;, &#39;1&#39;);" data-component-id="btn-primary-login" data-component-type="button" data-component-variant="primary" class="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-accent hover:bg-accent/90 text-on-accent font-label text-label-lg px-6 py-3.5 shadow-sm transition-colors duration-state-change" data-design-text-token="label-lg">
+            <span>Đăng nhập</span>
+            <span class="material-symbols-outlined text-lg">arrow_forward</span>
+          </a>
+        </form>
+
+        <div class="pt-4 border-t border-soft-silk-sand text-center">
+          <p class="font-body text-body-md text-on-surface-muted" data-design-text-token="body-md">
+            Chưa có tài khoản?
+            <a href="DangKyKhachMuaSi.html" class="font-label text-label-lg text-on-accent-container hover:underline ml-1" data-design-text-token="label-lg">
+              Đăng ký tài khoản mới
+            </a>
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function togglePassword(inputId, btn) {
+      var input = document.getElementById(inputId);
+      var icon = btn.querySelector('.material-symbols-outlined');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+  </script>
+
+
+</body></html>
