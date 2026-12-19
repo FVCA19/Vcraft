@@ -1,0 +1,265 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Đăng nhập Ban quản lý — vCraft Admin Làng lụa Vạn Phúc</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="efd13a3661e124b7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'raw-silk-ivory': '#FAF6F0',
+        'champagne-cream': '#F3ECE1',
+        'surface-elevated': '#FFFFFF',
+        'deep-indigo-silk': '#162A45',
+        'warm-amber-gold': '#B87333',
+        'soft-silk-sand': '#E8DFD1',
+        'primary': '#162A45',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8EEF7',
+        'on-primary-container': '#162A45',
+        'accent': '#B87333',
+        'on-accent': '#1B1B1B',
+        'accent-container': '#FDF3E7',
+        'on-accent-container': '#7A4512',
+        'surface': '#FAF6F0',
+        'surface-container-low': '#F3ECE1',
+        'surface-container': '#E8DFD1',
+        'on-surface': '#1B1917',
+        'on-surface-muted': '#57534E',
+        'outline': '#8B7D6B',
+        'outline-variant': '#E8DFD1',
+        'status-approved': '#15803D',
+        'status-approved-bg': '#ECFDF5',
+        'on-status-approved': '#FFFFFF',
+        'status-pending': '#B45309',
+        'status-pending-bg': '#FFFBEB',
+        'status-pending-text': '#92400E',
+        'status-draft': '#57534E',
+        'status-draft-bg': '#F5F5F4',
+        'status-rejected': '#B91C1C',
+        'status-rejected-bg': '#FEF2F2',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'surface-enter': '300ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,600;0,700;1,400;1,600&amp;family=Red+Hat+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased selection:bg-accent-container selection:text-on-accent-container">
+  <main class="min-h-screen grid grid-cols-1 lg:grid-cols-2 bg-surface">
+    <!-- Left Half (50%): Deep Indigo Silk Admin Heritage Visual -->
+    <section class="relative hidden lg:flex flex-col justify-between min-h-screen overflow-hidden bg-primary text-on-primary p-12 pr-24">
+      <img src="https://lh3.googleusercontent.com/aida/ALJJyrDJ-zDIgDpbCd3xAlu0YNGzEVhkjewB1ao4d9QBXdvLLNBylFNpDwcnw8I9MAJFUyKrJxMoTIfZZb-yU_asB5K9m7Ssu8D0Mo22Xtfa28h_gdSWtGJ6tS-uqTk8iGovxDkMTPMHcno5Kzxv6Xo3usiqOrguGY8M3lhZbNvIqbI_AxzuSyGIAV2WEOZ9Gon1j8bNmI7X6oz9izTZhuVCuCI8lafPv3Vf5g6dL18A_210UUM5UOIqAkwX4XJo8CE" alt="Không gian khung cửi Làng lụa Vạn Phúc" class="absolute inset-0 w-full h-full object-cover object-center opacity-45" data-stitch-original-src="7d5e7f00bd23d840===../../images/hero_van_phuc_loom.jpg">
+      <div class="absolute inset-0 bg-gradient-to-br from-primary/95 via-primary/85 to-primary/95"></div>
+
+      <!-- Soft Organic Silk-Wave Curved Right Edge -->
+      <svg aria-hidden="true" viewBox="0 0 120 1024" preserveAspectRatio="none" class="pointer-events-none absolute top-0 right-0 h-full w-20 text-surface fill-current z-20">
+        <path d="M120,0 L120,1024 L36,1024 C-14,820 82,660 42,460 C8,290 -8,140 52,0 Z"></path>
+      </svg>
+
+      <!-- Top Brand Mark -->
+      <div class="relative z-10 flex items-center justify-between">
+        <a href="../landing-page/TrangChuVanPhuc.html" class="inline-flex items-center gap-3 group">
+          <span class="w-10 h-10 rounded-full bg-champagne-cream/15 border border-champagne-cream/30 flex items-center justify-center text-champagne-cream">
+            <span class="material-symbols-outlined text-xl">shield_person</span>
+          </span>
+          <span class="flex flex-col">
+            <span class="font-display text-headline-md text-champagne-cream tracking-tight" data-design-text-token="headline-md">vCraft Admin</span>
+            <span class="font-label text-label-md text-on-primary/80" data-design-text-token="label-md">Ban quản lý Làng nghề Vạn Phúc</span>
+          </span>
+        </a>
+      </div>
+
+      <!-- Governance Statement -->
+      <div class="relative z-10 max-w-lg flex flex-col gap-6 my-auto py-12">
+        <span class="inline-flex items-center gap-2 self-start px-3.5 py-1.5 rounded-full bg-champagne-cream/15 border border-champagne-cream/30 text-champagne-cream font-label text-label-md" data-design-text-token="label-md">
+          <span class="material-symbols-outlined text-base">gavel</span>
+          <span>Cổng điều hành &amp; Kiểm duyệt nội bộ</span>
+        </span>
+
+        <blockquote class="font-display italic text-headline-lg text-on-primary leading-relaxed text-balance" data-design-text-token="headline-lg">
+          “Giữ vững chuẩn mực chất lượng lụa truyền thống và sự minh bạch cho toàn thể cộng đồng nghệ nhân Vạn Phúc.”
+        </blockquote>
+
+        <p class="font-body text-body-lg text-on-primary/85 text-pretty" data-design-text-token="body-lg">
+          Thẩm định hồ sơ hộ sản xuất, chuẩn hóa danh mục phân loại lụa và điều phối bản tin công khai lẫn thông báo nội bộ làng nghề.
+        </p>
+      </div>
+
+      <!-- Bottom Footnote -->
+      <div class="relative z-10 flex items-center gap-4 text-on-primary/80 font-label text-label-md" data-design-text-token="label-md">
+        <span class="material-symbols-outlined text-base">account_balance</span>
+        <span>Ban quản lý xã &amp; Hội Làng nghề Vạn Phúc</span>
+      </div>
+    </section>
+
+    <!-- Right Half (50%): Open Warm Raw-Silk Ivory Surface -->
+    <section class="flex flex-col justify-center items-center min-h-screen px-6 py-12 sm:px-14 bg-surface">
+      <div class="w-full max-w-lg flex flex-col gap-7">
+        <!-- Mobile-only Brand Header -->
+        <div class="flex lg:hidden items-center justify-between">
+          <a href="../landing-page/TrangChuVanPhuc.html" class="inline-flex items-center gap-2.5">
+            <span class="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-champagne-cream">
+              <span class="material-symbols-outlined text-lg">shield_person</span>
+            </span>
+            <span class="font-display text-headline-md text-primary" data-design-text-token="headline-md">vCraft Admin</span>
+          </a>
+        </div>
+
+        <!-- Top Back Links -->
+        <div class="flex items-center justify-between gap-4">
+          <a href="ChonVaiTro.html" class="inline-flex items-center gap-1.5 text-on-surface-muted hover:text-primary transition-colors duration-state-change font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-base">arrow_back</span>
+            <span>Chọn lại vai trò</span>
+          </a>
+          <a href="../landing-page/TrangChuVanPhuc.html" class="font-label text-label-md text-on-surface-muted hover:text-primary transition-colors" data-design-text-token="label-md">
+            Về trang chủ
+          </a>
+        </div>
+
+        <!-- Heading -->
+        <div class="flex flex-col gap-2">
+          <span class="inline-flex self-start px-3 py-1 rounded-full bg-primary-container text-on-primary-container font-label text-label-md" data-design-text-token="label-md">
+            Cổng Quản trị · ADMIN
+          </span>
+          <h1 class="font-display text-headline-lg text-primary text-balance" data-design-text-token="headline-lg">
+            Đăng nhập Ban quản lý
+          </h1>
+          <p class="font-body text-body-md text-on-surface-muted text-pretty" data-design-text-token="body-md">
+            Đăng nhập bằng tài khoản quản trị được phân quyền để kiểm duyệt xưởng và vận hành hệ thống vCraft.
+          </p>
+        </div>
+
+        <!-- Login Form directly on warm ivory surface -->
+        <form class="flex flex-col gap-5" onsubmit="event.preventDefault(); window.location.href=&#39;../admin-portal/TongQuanQuanTri.html&#39;;">
+          <div class="flex flex-col gap-1.5">
+            <label for="admin-email" class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">
+              Email công vụ
+            </label>
+            <input id="admin-email" type="email" placeholder="quanly@langluavanphuc.gov.vn" autocomplete="username" class="w-full rounded bg-surface-elevated border border-soft-silk-sand px-4 py-3.5 font-body text-body-md text-on-surface placeholder:text-on-surface-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition-colors duration-state-change">
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <div class="flex items-center justify-between">
+              <label for="admin-password" class="font-label text-label-lg text-on-surface" data-design-text-token="label-lg">
+                Mật khẩu quản trị
+              </label>
+              <a href="../shared/ThongBaoTaiKhoanVaLoi.html" class="font-label text-label-md text-on-accent-container hover:underline" data-design-text-token="label-md">
+                Quên mật khẩu?
+              </a>
+            </div>
+            <div class="relative flex items-center">
+              <input id="admin-password" type="password" placeholder="Nhập mật khẩu bảo mật" autocomplete="current-password" class="w-full rounded bg-surface-elevated border border-soft-silk-sand px-4 py-3.5 pr-11 font-body text-body-md text-on-surface placeholder:text-on-surface-muted/70 focus:border-accent focus:ring-2 focus:ring-accent/20 focus:outline-none transition-colors duration-state-change">
+              <button type="button" aria-label="Hiện hoặc ẩn mật khẩu" onclick="togglePassword(&#39;admin-password&#39;, this)" class="absolute right-3 text-on-surface-muted hover:text-on-surface p-1 rounded-full transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-xl">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <a href="../admin-portal/TongQuanQuanTri.html" data-component-id="btn-admin-login" data-component-type="button" data-component-variant="primary" class="w-full mt-2 inline-flex items-center justify-center gap-2 rounded-full bg-primary hover:bg-primary/90 text-on-primary font-label text-label-lg px-6 py-3.5 shadow-sm transition-colors duration-state-change" data-design-text-token="label-lg">
+            <span>Đăng nhập Quản trị</span>
+            <span class="material-symbols-outlined text-lg">arrow_forward</span>
+          </a>
+        </form>
+
+        <!-- Internal Access Notice (NO registration) -->
+        <div class="flex items-start gap-3 rounded-md bg-champagne-cream border border-soft-silk-sand px-4 py-3.5">
+          <span class="material-symbols-outlined text-primary text-xl shrink-0 mt-0.5">lock</span>
+          <p class="font-body text-body-md text-on-surface text-pretty" data-design-text-token="body-md">
+            Cổng nội bộ chỉ dành cho cán bộ Ban quản lý xã &amp; Hội đồng Làng nghề Vạn Phúc được cấp quyền trực tiếp.
+          </p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    function togglePassword(inputId, btn) {
+      var input = document.getElementById(inputId);
+      var icon = btn.querySelector('.material-symbols-outlined');
+      if (input.type === 'password') {
+        input.type = 'text';
+        icon.textContent = 'visibility_off';
+      } else {
+        input.type = 'password';
+        icon.textContent = 'visibility';
+      }
+    }
+  </script>
+
+
+</body></html>

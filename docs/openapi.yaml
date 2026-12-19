@@ -1,0 +1,2025 @@
+openapi: 3.0.3
+info:
+  title: vCraft API – Làng lụa Vạn Phúc
+  version: 1.0.0
+  description: |
+    Hợp đồng API của vCraft (INT3306). Mọi endpoint nằm dưới `/api`, cùng origin với frontend.
+    - JSON camelCase; ngày `YYYY-MM-DD`; thời điểm ISO 8601; tiền VND là số nguyên.
+    - Thành công: `{ "data": ... }`; danh sách thêm `meta`. Lỗi: `{ "error": { code, message, details? } }`.
+    - Xác thực bằng session: cookie httpOnly `vcraft.sid`.
+    - Hành động đổi trạng thái báo giá phải gửi `version`; sai thì 409 `QUOTE_VERSION_CONFLICT`.
+servers:
+  - url: /api
+tags:
+  - name: Auth
+  - name: Images
+  - name: Catalog
+  - name: Workshops
+  - name: Products
+  - name: Batches
+  - name: Quotes
+  - name: News
+  - name: Notifications
+  - name: Admin
+
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: vcraft.sid
+
+  parameters:
+    Page:
+      name: page
+      in: query
+      schema: { type: integer, minimum: 1, default: 1 }
+    Limit:
+      name: limit
+      in: query
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+    Q:
+      name: q
+      in: query
+      description: Từ khóa tìm kiếm
+      schema: { type: string, maxLength: 100 }
+    Slug:
+      name: slug
+      in: path
+      required: true
+      schema: { type: string }
+    BatchCode:
+      name: code
+      in: path
+      required: true
+      description: Mã lô, ví dụ VP-7K3Q9A
+      schema: { type: string, example: VP-7K3Q9A }
+    QuoteCode:
+      name: code
+      in: path
+      required: true
+      description: Mã yêu cầu báo giá, ví dụ BG-2026-0042
+      schema: { type: string, example: BG-2026-0042 }
+    Id:
+      name: id
+      in: path
+      required: true
+      schema: { type: integer }
+
+  schemas:
+    # ---------- Chung ----------
+    Meta:
+      type: object
+      required: [page, limit, total]
+      properties:
+        page: { type: integer, example: 1 }
+        limit: { type: integer, example: 20 }
+        total: { type: integer, example: 135 }
+    ErrorBody:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - VALIDATION_FAILED
+                - UNAUTHENTICATED
+                - INVALID_CREDENTIALS
+                - FORBIDDEN
+                - ACCOUNT_PENDING
+                - ACCOUNT_LOCKED
+                - NOT_FOUND
+                - EMAIL_TAKEN
+                - APPLICATION_ALREADY_PENDING
+                - IMAGE_TOO_LARGE
+                - IMAGE_TYPE_NOT_ALLOWED
+                - IMAGE_IN_USE
+                - PRODUCT_NEEDS_BATCH
+                - BATCH_LOCKED
+                - BATCH_INCOMPLETE
+                - QUOTE_INVALID_STATE
+                - QUOTE_VERSION_CONFLICT
+                - BIDDING_CLOSED
+                - CANNOT_LOCK_SELF
+            message: { type: string, example: Dữ liệu không hợp lệ }
+            details:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: { type: string, example: unitPrice }
+                  message: { type: string, example: Phải lớn hơn 0 }
+            current:
+              type: object
+              description: Chỉ có với QUOTE_VERSION_CONFLICT
+              properties:
+                status: { $ref: '#/components/schemas/QuoteStatus' }
+                version: { type: integer }
+    Unit:
+      type: string
+      enum: [MET, CHIEC, BO]
+    Image:
+      type: object
+      required: [id, thumbUrl, mediumUrl, largeUrl, width, height]
+      properties:
+        id: { type: integer, example: 101 }
+        thumbUrl: { type: string, example: /uploads/2026/12/a1b2_thumb.webp }
+        mediumUrl: { type: string, example: /uploads/2026/12/a1b2_medium.webp }
+        largeUrl: { type: string, example: /uploads/2026/12/a1b2_large.webp }
+        width: { type: integer, example: 3000 }
+        height: { type: integer, example: 2000 }
+        altText: { type: string, nullable: true }
+
+    # ---------- Người dùng ----------
+    Role:
+      type: string
+      enum: [ADMIN, ARTISAN, BUYER]
+    UserStatus:
+      type: string
+      enum: [PENDING, ACTIVE, REJECTED, LOCKED]
+    WorkshopRef:
+      type: object
+      required: [id, slug, name]
+      properties:
+        id: { type: integer, example: 4 }
+        slug: { type: string, example: xuong-lua-nguyen-gia }
+        name: { type: string, example: Xưởng lụa Nguyễn Gia }
+        thumbUrl: { type: string, nullable: true }
+    User:
+      type: object
+      required: [id, email, fullName, role, status]
+      properties:
+        id: { type: integer }
+        email: { type: string, format: email }
+        fullName: { type: string }
+        phone: { type: string, nullable: true }
+        role: { $ref: '#/components/schemas/Role' }
+        status: { $ref: '#/components/schemas/UserStatus' }
+        avatarUrl: { type: string, nullable: true }
+        workshop:
+          allOf: [{ $ref: '#/components/schemas/WorkshopRef' }]
+          nullable: true
+          description: Chỉ có với nghệ nhân đã được duyệt
+    RegisterInput:
+      type: object
+      required: [email, password, fullName, role]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8, description: Có cả chữ và số }
+        fullName: { type: string, minLength: 2, maxLength: 120 }
+        phone: { type: string, pattern: '^0\d{9}$' }
+        role: { type: string, enum: [BUYER, ARTISAN] }
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string }
+    MeUpdate:
+      type: object
+      properties:
+        fullName: { type: string, minLength: 2, maxLength: 120 }
+        phone: { type: string, pattern: '^0\d{9}$' }
+        avatarImageId: { type: integer, nullable: true }
+    PasswordChange:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string }
+        newPassword: { type: string, minLength: 8 }
+    ApplicationStatus:
+      type: string
+      enum: [PENDING, APPROVED, REJECTED]
+    ApplicationInput:
+      type: object
+      required: [householdName, address, evidenceImageId]
+      properties:
+        householdName: { type: string, maxLength: 150 }
+        address: { type: string, maxLength: 255 }
+        evidenceImageId: { type: integer }
+        note: { type: string, maxLength: 2000 }
+    Application:
+      type: object
+      properties:
+        id: { type: integer }
+        householdName: { type: string }
+        address: { type: string }
+        evidenceImage: { $ref: '#/components/schemas/Image' }
+        note: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/ApplicationStatus' }
+        rejectReason: { type: string, nullable: true }
+        reviewedAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+        user:
+          description: Chỉ có trong endpoint Admin
+          type: object
+          properties:
+            id: { type: integer }
+            fullName: { type: string }
+            email: { type: string }
+            phone: { type: string, nullable: true }
+
+    # ---------- Danh mục, xưởng ----------
+    Category:
+      type: object
+      required: [id, name, slug, defaultUnit]
+      properties:
+        id: { type: integer, example: 2 }
+        name: { type: string, example: Khăn lụa }
+        slug: { type: string, example: khan-lua }
+        defaultUnit: { $ref: '#/components/schemas/Unit' }
+        sortOrder: { type: integer }
+    CategoryInput:
+      type: object
+      required: [name, defaultUnit]
+      properties:
+        name: { type: string, maxLength: 100 }
+        defaultUnit: { $ref: '#/components/schemas/Unit' }
+        sortOrder: { type: integer }
+    CategoryRef:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        name: { type: string }
+    WorkshopPin:
+      type: object
+      required: [slug, name, lat, lng, isOpenForVisit]
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        tagline: { type: string, nullable: true }
+        lat: { type: number, example: 20.9781 }
+        lng: { type: number, example: 105.7752 }
+        isOpenForVisit: { type: boolean }
+        visitHours: { type: string, nullable: true }
+        thumbUrl: { type: string, nullable: true }
+    WorkshopCard:
+      type: object
+      properties:
+        slug: { type: string }
+        name: { type: string }
+        tagline: { type: string, nullable: true }
+        address: { type: string }
+        thumbUrl: { type: string, nullable: true }
+        isOpenForVisit: { type: boolean }
+        categories:
+          type: array
+          items: { $ref: '#/components/schemas/CategoryRef' }
+    Certificate:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        issuer: { type: string, nullable: true }
+        issuedDate: { type: string, format: date, nullable: true }
+        image:
+          allOf: [{ $ref: '#/components/schemas/Image' }]
+          nullable: true
+    CertificateInput:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 200 }
+        issuer: { type: string, maxLength: 200 }
+        issuedDate: { type: string, format: date }
+        imageId: { type: integer, nullable: true }
+    WorkshopDetail:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        name: { type: string }
+        tagline: { type: string, nullable: true }
+        story: { type: string, nullable: true }
+        foundedYear: { type: integer, nullable: true }
+        generation: { type: integer, nullable: true }
+        address: { type: string }
+        lat: { type: number }
+        lng: { type: number }
+        phone: { type: string, nullable: true }
+        isOpenForVisit: { type: boolean }
+        visitHours: { type: string, nullable: true }
+        visitExperiences: { type: string, nullable: true }
+        coverImage:
+          allOf: [{ $ref: '#/components/schemas/Image' }]
+          nullable: true
+        images:
+          type: array
+          items:
+            type: object
+            properties:
+              image: { $ref: '#/components/schemas/Image' }
+              caption: { type: string, nullable: true }
+        certificates:
+          type: array
+          items: { $ref: '#/components/schemas/Certificate' }
+        categories:
+          type: array
+          items: { $ref: '#/components/schemas/CategoryRef' }
+    WorkshopUpdate:
+      type: object
+      properties:
+        name: { type: string, maxLength: 150 }
+        tagline: { type: string, maxLength: 255 }
+        story: { type: string }
+        foundedYear: { type: integer, minimum: 1000, maximum: 2100 }
+        generation: { type: integer, minimum: 1 }
+        address: { type: string, maxLength: 255 }
+        lat: { type: number, minimum: -90, maximum: 90 }
+        lng: { type: number, minimum: -180, maximum: 180 }
+        phone: { type: string }
+        isOpenForVisit: { type: boolean }
+        visitHours: { type: string, maxLength: 120 }
+        visitExperiences: { type: string, maxLength: 255 }
+        coverImageId: { type: integer, nullable: true }
+        categoryIds:
+          type: array
+          items: { type: integer }
+
+    # ---------- Sản phẩm ----------
+    ProductStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, HIDDEN]
+    ProductCard:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string, example: khan-lua-van-chu-tho }
+        name: { type: string, example: Khăn lụa vân chữ Thọ }
+        price: { type: integer, example: 450000 }
+        unit: { $ref: '#/components/schemas/Unit' }
+        isUnique: { type: boolean }
+        thumbUrl: { type: string, nullable: true }
+        workshop: { $ref: '#/components/schemas/WorkshopRef' }
+        category: { $ref: '#/components/schemas/CategoryRef' }
+    BatchRef:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, example: VP-7K3Q9A }
+        name: { type: string }
+        status: { $ref: '#/components/schemas/BatchStatus' }
+    ProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/ProductCard'
+        - type: object
+          properties:
+            description: { type: string, nullable: true }
+            material: { type: string, nullable: true }
+            pattern: { type: string, nullable: true }
+            color: { type: string, nullable: true }
+            stockQty: { type: number }
+            images:
+              type: array
+              items: { $ref: '#/components/schemas/Image' }
+            batch: { $ref: '#/components/schemas/BatchRef' }
+            sameBatch:
+              type: array
+              items: { $ref: '#/components/schemas/ProductCard' }
+    ArtisanProduct:
+      allOf:
+        - $ref: '#/components/schemas/ProductDetail'
+        - type: object
+          properties:
+            status: { $ref: '#/components/schemas/ProductStatus' }
+            categoryId: { type: integer }
+            batchId: { type: integer, nullable: true }
+            coverImageId: { type: integer, nullable: true }
+            imageIds:
+              type: array
+              items: { type: integer }
+    ProductInput:
+      type: object
+      required: [name, categoryId, price, unit, stockQty]
+      properties:
+        name: { type: string, maxLength: 180 }
+        categoryId: { type: integer }
+        batchId: { type: integer, nullable: true }
+        description: { type: string }
+        material: { type: string, maxLength: 100 }
+        pattern: { type: string, maxLength: 100 }
+        color: { type: string, maxLength: 50 }
+        price: { type: integer, minimum: 0 }
+        unit: { $ref: '#/components/schemas/Unit' }
+        stockQty: { type: number, minimum: 0 }
+        isUnique: { type: boolean, default: false }
+        coverImageId: { type: integer, nullable: true, description: Phải nằm trong imageIds }
+        imageIds:
+          type: array
+          maxItems: 20
+          items: { type: integer }
+        status:
+          $ref: '#/components/schemas/ProductStatus'
+    Facets:
+      type: object
+      properties:
+        colors: { type: array, items: { type: string } }
+        materials: { type: array, items: { type: string } }
+        patterns: { type: array, items: { type: string } }
+        priceRange:
+          type: object
+          properties:
+            min: { type: integer }
+            max: { type: integer }
+
+    # ---------- Lô ----------
+    BatchStatus:
+      type: string
+      enum: [IN_PROGRESS, COMPLETED]
+    Stage:
+      type: string
+      enum: [NHAP_TO, XU_LY_TO, NHUOM_SOI, MAC_CUI, DET, HOAN_THIEN, THANH_PHAM, KHAC]
+    StageInfo:
+      type: object
+      properties:
+        stage: { $ref: '#/components/schemas/Stage' }
+        defaultTitle: { type: string, example: Nhuộm sợi }
+    Milestone:
+      type: object
+      properties:
+        id: { type: integer }
+        stage: { $ref: '#/components/schemas/Stage' }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        happenedOn: { type: string, format: date }
+        sortOrder: { type: integer }
+        images:
+          type: array
+          items: { $ref: '#/components/schemas/Image' }
+    MilestoneInput:
+      type: object
+      required: [stage, title, happenedOn]
+      properties:
+        stage: { $ref: '#/components/schemas/Stage' }
+        title: { type: string, maxLength: 180 }
+        description: { type: string }
+        happenedOn: { type: string, format: date, description: Từ startedOn của lô đến hôm nay }
+        imageIds:
+          type: array
+          maxItems: 10
+          items: { type: integer }
+    BatchDetail:
+      type: object
+      properties:
+        id: { type: integer }
+        code: { type: string, example: VP-7K3Q9A }
+        name: { type: string, example: 'Cây lụa vân chữ Thọ, màu ngà' }
+        material: { type: string, nullable: true }
+        pattern: { type: string, nullable: true }
+        lengthM: { type: number, nullable: true }
+        story: { type: string, nullable: true }
+        coverImage:
+          allOf: [{ $ref: '#/components/schemas/Image' }]
+          nullable: true
+        startedOn: { type: string, format: date }
+        completedOn: { type: string, format: date, nullable: true }
+        status: { $ref: '#/components/schemas/BatchStatus' }
+        workshop: { $ref: '#/components/schemas/WorkshopRef' }
+        milestones:
+          type: array
+          items: { $ref: '#/components/schemas/Milestone' }
+        products:
+          type: array
+          items: { $ref: '#/components/schemas/ProductCard' }
+    BatchInput:
+      type: object
+      required: [name, startedOn]
+      properties:
+        name: { type: string, maxLength: 180 }
+        material: { type: string, maxLength: 100 }
+        pattern: { type: string, maxLength: 100 }
+        lengthM: { type: number, minimum: 0 }
+        story: { type: string }
+        coverImageId: { type: integer, nullable: true }
+        startedOn: { type: string, format: date }
+    BatchTemplate:
+      type: object
+      description: Dữ liệu điền sẵn cho "Tạo lô từ lô cũ"; không có ngày, không có ảnh
+      properties:
+        name: { type: string }
+        material: { type: string, nullable: true }
+        pattern: { type: string, nullable: true }
+        story: { type: string, nullable: true }
+        stages:
+          type: array
+          items:
+            type: object
+            properties:
+              stage: { $ref: '#/components/schemas/Stage' }
+              title: { type: string }
+
+    # ---------- Báo giá ----------
+    QuoteStatus:
+      type: string
+      enum: [DRAFT, SENT, BIDDING, ACCEPTED, IN_PRODUCTION, DELIVERED, CANCELLED]
+    BidStatus:
+      type: string
+      enum: [SUBMITTED, WITHDRAWN, ACCEPTED, REJECTED]
+    Bid:
+      type: object
+      properties:
+        id: { type: integer, example: 57 }
+        workshop: { $ref: '#/components/schemas/WorkshopRef' }
+        unitPrice: { type: integer, example: 420000 }
+        totalPrice: { type: integer, example: 210000000 }
+        deliveryDate: { type: string, format: date }
+        note: { type: string, nullable: true }
+        status: { $ref: '#/components/schemas/BidStatus' }
+        updatedAt: { type: string, format: date-time }
+    BidInput:
+      type: object
+      required: [unitPrice, deliveryDate]
+      properties:
+        unitPrice: { type: integer, minimum: 1 }
+        deliveryDate: { type: string, format: date, description: Từ hôm nay trở đi }
+        note: { type: string, maxLength: 2000 }
+    QuoteInput:
+      type: object
+      required: [categoryId, title, description, quantity, unit, neededBy, biddingClosesAt, deliveryAddress]
+      properties:
+        categoryId: { type: integer }
+        title: { type: string, maxLength: 200, example: 500 khăn lụa thêu logo làm quà hội nghị }
+        description: { type: string }
+        quantity: { type: number, exclusiveMinimum: true, minimum: 0 }
+        unit: { $ref: '#/components/schemas/Unit' }
+        budgetMax: { type: integer, minimum: 0, nullable: true }
+        neededBy: { type: string, format: date }
+        biddingClosesAt: { type: string, format: date-time, description: Phải trước neededBy }
+        deliveryAddress: { type: string, maxLength: 255 }
+        imageIds:
+          type: array
+          maxItems: 10
+          items: { type: integer }
+    QuoteSummary:
+      type: object
+      properties:
+        code: { type: string, example: BG-2026-0042 }
+        title: { type: string }
+        category: { $ref: '#/components/schemas/CategoryRef' }
+        quantity: { type: number }
+        unit: { $ref: '#/components/schemas/Unit' }
+        neededBy: { type: string, format: date }
+        biddingClosesAt: { type: string, format: date-time }
+        status: { $ref: '#/components/schemas/QuoteStatus' }
+        version: { type: integer }
+        createdAt: { type: string, format: date-time }
+        bidCount:
+          type: integer
+          description: Chỉ có khi người xem là khách chủ yêu cầu
+    OpenQuote:
+      allOf:
+        - $ref: '#/components/schemas/QuoteSummary'
+        - type: object
+          properties:
+            matchesMyCategories: { type: boolean }
+            myBid:
+              allOf: [{ $ref: '#/components/schemas/Bid' }]
+              nullable: true
+    QuoteHistoryItem:
+      type: object
+      properties:
+        fromStatus:
+          allOf: [{ $ref: '#/components/schemas/QuoteStatus' }]
+          nullable: true
+        toStatus: { $ref: '#/components/schemas/QuoteStatus' }
+        actorName: { type: string, nullable: true, description: null khi hệ thống tự chuyển }
+        note: { type: string, nullable: true }
+        createdAt: { type: string, format: date-time }
+    QuoteDetail:
+      allOf:
+        - $ref: '#/components/schemas/QuoteSummary'
+        - type: object
+          properties:
+            viewerRole:
+              type: string
+              enum: [OWNER, ARTISAN, WINNER, ADMIN]
+              description: Frontend dựa vào đây để chọn nút hiển thị
+            description: { type: string }
+            budgetMax: { type: integer, nullable: true }
+            deliveryAddress:
+              type: string
+              nullable: true
+              description: Ẩn với nghệ nhân, trừ hộ thắng
+            images:
+              type: array
+              items: { $ref: '#/components/schemas/Image' }
+            buyer:
+              type: object
+              properties:
+                fullName: { type: string }
+                phone: { type: string, nullable: true, description: 'Chỉ khách chủ, hộ thắng và Admin thấy' }
+                email: { type: string, nullable: true, description: 'Chỉ khách chủ, hộ thắng và Admin thấy' }
+            acceptedBidId: { type: integer, nullable: true }
+            bids:
+              type: array
+              description: Chỉ khách chủ và Admin nhận được
+              items: { $ref: '#/components/schemas/Bid' }
+            myBid:
+              allOf: [{ $ref: '#/components/schemas/Bid' }]
+              nullable: true
+              description: Chỉ có khi người xem là nghệ nhân
+            history:
+              type: array
+              description: Chỉ khách chủ và Admin
+              items: { $ref: '#/components/schemas/QuoteHistoryItem' }
+            batches:
+              type: array
+              description: Khách chủ, hộ thắng, Admin
+              items: { $ref: '#/components/schemas/BatchRef' }
+    VersionBody:
+      type: object
+      required: [version]
+      properties:
+        version: { type: integer }
+    AcceptBody:
+      type: object
+      required: [bidId, version]
+      properties:
+        bidId: { type: integer }
+        version: { type: integer }
+    CancelBody:
+      type: object
+      required: [reason, version]
+      properties:
+        reason: { type: string, minLength: 5, maxLength: 500 }
+        version: { type: integer }
+    AttachBatchBody:
+      type: object
+      required: [batchId]
+      properties:
+        batchId: { type: integer }
+
+    # ---------- Tin tức, thông báo ----------
+    NewsType:
+      type: string
+      enum: [GIA_NGUYEN_LIEU, LICH_CAT_DIEN, CHINH_SACH, SU_KIEN]
+    NewsStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, HIDDEN]
+    NewsCard:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        type: { $ref: '#/components/schemas/NewsType' }
+        summary: { type: string, nullable: true }
+        coverUrl: { type: string, nullable: true }
+        isPinned: { type: boolean }
+        publishedAt: { type: string, format: date-time, nullable: true }
+    NewsDetail:
+      allOf:
+        - $ref: '#/components/schemas/NewsCard'
+        - type: object
+          properties:
+            content: { type: string, description: Markdown }
+            status: { $ref: '#/components/schemas/NewsStatus' }
+    NewsInput:
+      type: object
+      required: [title, type, content]
+      properties:
+        title: { type: string, maxLength: 200 }
+        type: { $ref: '#/components/schemas/NewsType' }
+        summary: { type: string, maxLength: 500 }
+        content: { type: string }
+        coverImageId: { type: integer, nullable: true }
+        isPinned: { type: boolean }
+        status: { $ref: '#/components/schemas/NewsStatus' }
+    Notification:
+      type: object
+      properties:
+        id: { type: integer }
+        type:
+          type: string
+          enum: [QUOTE_NEW, BID_RECEIVED, BID_ACCEPTED, BID_REJECTED, QUOTE_CANCELLED, QUOTE_DELIVERED, ACCOUNT_APPROVED, ACCOUNT_REJECTED]
+        title: { type: string }
+        link: { type: string, nullable: true, example: /bao-gia/BG-2026-0042 }
+        readAt: { type: string, format: date-time, nullable: true }
+        createdAt: { type: string, format: date-time }
+
+    # ---------- Admin ----------
+    AdminUser:
+      allOf:
+        - $ref: '#/components/schemas/User'
+        - type: object
+          properties:
+            createdAt: { type: string, format: date-time }
+            lastLoginAt: { type: string, format: date-time, nullable: true }
+    Stats:
+      type: object
+      properties:
+        workshops: { type: integer }
+        pendingApplications: { type: integer }
+        products: { type: integer }
+        quotesByStatus:
+          type: object
+          additionalProperties: { type: integer }
+
+  responses:
+    NoContent:
+      description: Thành công, không có nội dung
+    ValidationFailed:
+      description: VALIDATION_FAILED
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    Unauthenticated:
+      description: UNAUTHENTICATED
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    Forbidden:
+      description: FORBIDDEN, ACCOUNT_PENDING hoặc ACCOUNT_LOCKED
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    NotFound:
+      description: NOT_FOUND (không tồn tại hoặc không phải của mình)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    Conflict:
+      description: Xung đột trạng thái hoặc khóa bản ghi (xem error.code)
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ErrorBody' }
+    UserRes:
+      description: Người dùng
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: '#/components/schemas/User' }
+    QuoteRes:
+      description: Yêu cầu báo giá sau khi cập nhật
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: '#/components/schemas/QuoteDetail' }
+    BatchRes:
+      description: Lô
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: '#/components/schemas/BatchDetail' }
+    ArtisanProductRes:
+      description: Sản phẩm
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: '#/components/schemas/ArtisanProduct' }
+    WorkshopRes:
+      description: Xưởng
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: '#/components/schemas/WorkshopDetail' }
+    NewsRes:
+      description: Tin tức
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: '#/components/schemas/NewsDetail' }
+    ApplicationRes:
+      description: Hồ sơ nghệ nhân
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data: { $ref: '#/components/schemas/Application' }
+
+security: []
+
+paths:
+  # ================= AUTH =================
+  /auth/register:
+    post:
+      tags: [Auth]
+      summary: Đăng ký (BUYER ACTIVE ngay, ARTISAN ở PENDING), tạo phiên
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RegisterInput' }
+      responses:
+        '201': { $ref: '#/components/responses/UserRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Đăng nhập
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginInput' }
+      responses:
+        '200': { $ref: '#/components/responses/UserRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Đăng xuất
+      security: [{ session: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Người đang đăng nhập
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/UserRes' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /me:
+    patch:
+      tags: [Auth]
+      summary: Sửa thông tin cá nhân
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeUpdate' }
+      responses:
+        '200': { $ref: '#/components/responses/UserRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /me/password:
+    post:
+      tags: [Auth]
+      summary: Đổi mật khẩu; xóa mọi phiên khác
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PasswordChange' }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /artisan/application:
+    get:
+      tags: [Auth]
+      summary: Hồ sơ nghệ nhân gần nhất (mọi trạng thái tài khoản)
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/ApplicationRes' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [Auth]
+      summary: Nộp hoặc nộp lại hồ sơ (tài khoản PENDING hoặc REJECTED)
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ApplicationInput' }
+      responses:
+        '201': { $ref: '#/components/responses/ApplicationRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ================= IMAGES =================
+  /images:
+    post:
+      tags: [Images]
+      summary: Upload 1–10 ảnh; backend sinh 3 biến thể WebP (400/800/1600 px)
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [files]
+              properties:
+                files:
+                  type: array
+                  minItems: 1
+                  maxItems: 10
+                  items: { type: string, format: binary }
+      responses:
+        '201':
+          description: Ảnh đã lưu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Image' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '413': { description: IMAGE_TOO_LARGE, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorBody' } } } }
+        '415': { description: IMAGE_TYPE_NOT_ALLOWED, content: { application/json: { schema: { $ref: '#/components/schemas/ErrorBody' } } } }
+  /images/{id}:
+    delete:
+      tags: [Images]
+      summary: Xóa ảnh chưa được dùng (chỉ người upload)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ================= CATALOG & WORKSHOPS =================
+  /categories:
+    get:
+      tags: [Catalog]
+      summary: Toàn bộ danh mục
+      responses:
+        '200':
+          description: Danh mục
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Category' }
+  /workshops:
+    get:
+      tags: [Workshops]
+      summary: Danh sách xưởng đã được duyệt
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - { name: category, in: query, schema: { type: string }, description: Slug danh mục }
+        - { name: openForVisit, in: query, schema: { type: boolean } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách xưởng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/WorkshopCard' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+  /workshops/map:
+    get:
+      tags: [Workshops]
+      summary: Dữ liệu ghim bản đồ (khai báo trước /workshops/{slug})
+      responses:
+        '200':
+          description: Các ghim
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/WorkshopPin' }
+  /workshops/{slug}:
+    get:
+      tags: [Workshops]
+      summary: Hồ sơ xưởng công khai
+      parameters: [{ $ref: '#/components/parameters/Slug' }]
+      responses:
+        '200': { $ref: '#/components/responses/WorkshopRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /artisan/workshop:
+    get:
+      tags: [Workshops]
+      summary: Xưởng của nghệ nhân đang đăng nhập
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/WorkshopRes' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    patch:
+      tags: [Workshops]
+      summary: Sửa hồ sơ xưởng (slug không đổi)
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/WorkshopUpdate' }
+      responses:
+        '200': { $ref: '#/components/responses/WorkshopRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /artisan/workshop/images:
+    put:
+      tags: [Workshops]
+      summary: Thay cả thư viện ảnh xưởng, theo đúng thứ tự
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: array
+              maxItems: 30
+              items:
+                type: object
+                required: [imageId]
+                properties:
+                  imageId: { type: integer }
+                  caption: { type: string, maxLength: 255 }
+      responses:
+        '200': { $ref: '#/components/responses/WorkshopRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /artisan/certificates:
+    post:
+      tags: [Workshops]
+      summary: Thêm chứng nhận
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CertificateInput' }
+      responses:
+        '201':
+          description: Chứng nhận
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Certificate' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /artisan/certificates/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Workshops]
+      summary: Sửa chứng nhận
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CertificateInput' }
+      responses:
+        '200':
+          description: Chứng nhận
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Certificate' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Workshops]
+      summary: Xóa chứng nhận
+      security: [{ session: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ================= PRODUCTS =================
+  /products:
+    get:
+      tags: [Products]
+      summary: Sản phẩm PUBLISHED, dạng gọn
+      parameters:
+        - $ref: '#/components/parameters/Q'
+        - { name: category, in: query, schema: { type: string }, description: Slug danh mục }
+        - { name: workshop, in: query, schema: { type: string }, description: Slug xưởng }
+        - { name: color, in: query, schema: { type: string } }
+        - { name: material, in: query, schema: { type: string } }
+        - { name: minPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: maxPrice, in: query, schema: { type: integer, minimum: 0 } }
+        - { name: sort, in: query, schema: { type: string, enum: [newest, price_asc, price_desc], default: newest } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách sản phẩm
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ProductCard' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+  /products/facets:
+    get:
+      tags: [Products]
+      summary: Giá trị cho bộ lọc (khai báo trước /products/{slug})
+      responses:
+        '200':
+          description: Facets
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Facets' }
+  /products/{slug}:
+    get:
+      tags: [Products]
+      summary: Chi tiết sản phẩm
+      parameters: [{ $ref: '#/components/parameters/Slug' }]
+      responses:
+        '200':
+          description: Sản phẩm
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/ProductDetail' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /artisan/products:
+    get:
+      tags: [Products]
+      summary: Sản phẩm của xưởng mình, mọi trạng thái
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ProductStatus' } }
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/ArtisanProduct' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Products]
+      summary: Tạo sản phẩm (mặc định DRAFT)
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '201': { $ref: '#/components/responses/ArtisanProductRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /artisan/products/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Products]
+      summary: Chi tiết để sửa
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/ArtisanProductRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Products]
+      summary: Sửa sản phẩm, đổi trạng thái (PUBLISHED cần lô hợp lệ)
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProductInput' }
+      responses:
+        '200': { $ref: '#/components/responses/ArtisanProductRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Products]
+      summary: Xóa sản phẩm DRAFT
+      security: [{ session: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ================= BATCHES & QR =================
+  /batches/stages:
+    get:
+      tags: [Batches]
+      summary: Công đoạn gợi ý (khai báo trước /batches/{code})
+      responses:
+        '200':
+          description: Danh sách công đoạn
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/StageInfo' }
+  /batches/{code}:
+    get:
+      tags: [Batches]
+      summary: Dữ liệu trang QR (công khai)
+      parameters: [{ $ref: '#/components/parameters/BatchCode' }]
+      responses:
+        '200': { $ref: '#/components/responses/BatchRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /batches/{code}/qr:
+    get:
+      tags: [Batches]
+      summary: Ảnh QR mã hóa <BASE_URL>/lo/{code}
+      parameters:
+        - $ref: '#/components/parameters/BatchCode'
+        - { name: format, in: query, schema: { type: string, enum: [png, svg], default: png } }
+        - { name: size, in: query, schema: { type: integer, minimum: 128, maximum: 1024, default: 512 } }
+      responses:
+        '200':
+          description: Ảnh QR
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/svg+xml: { schema: { type: string } }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /artisan/batches:
+    get:
+      tags: [Batches]
+      summary: Lô của xưởng mình
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/BatchStatus' } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách lô
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/BatchDetail' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Batches]
+      summary: Tạo lô; backend sinh code
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchInput' }
+      responses:
+        '201': { $ref: '#/components/responses/BatchRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /artisan/batches/{code}:
+    parameters: [{ $ref: '#/components/parameters/BatchCode' }]
+    get:
+      tags: [Batches]
+      summary: Chi tiết lô để sửa
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/BatchRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Batches]
+      summary: Sửa lô IN_PROGRESS
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BatchInput' }
+      responses:
+        '200': { $ref: '#/components/responses/BatchRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /artisan/batches/{code}/template:
+    get:
+      tags: [Batches]
+      summary: Dữ liệu điền sẵn cho "Tạo lô từ lô cũ" (không ghi CSDL)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/BatchCode' }]
+      responses:
+        '200':
+          description: Mẫu
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/BatchTemplate' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /artisan/batches/{code}/milestones:
+    post:
+      tags: [Batches]
+      summary: Thêm mốc nhật ký
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/BatchCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MilestoneInput' }
+      responses:
+        '201':
+          description: Mốc đã tạo
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Milestone' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /artisan/batches/{code}/milestones/order:
+    put:
+      tags: [Batches]
+      summary: Sắp lại thứ tự mốc (khai báo trước /milestones/{id})
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/BatchCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [ids]
+              properties:
+                ids:
+                  type: array
+                  items: { type: integer }
+      responses:
+        '200': { $ref: '#/components/responses/BatchRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /artisan/batches/{code}/milestones/{id}:
+    parameters:
+      - $ref: '#/components/parameters/BatchCode'
+      - $ref: '#/components/parameters/Id'
+    patch:
+      tags: [Batches]
+      summary: Sửa mốc
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MilestoneInput' }
+      responses:
+        '200':
+          description: Mốc
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Milestone' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Batches]
+      summary: Xóa mốc
+      security: [{ session: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /artisan/batches/{code}/complete:
+    post:
+      tags: [Batches]
+      summary: Hoàn thành lô; từ đây lô bị khóa
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/BatchCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [completedOn]
+              properties:
+                completedOn: { type: string, format: date }
+      responses:
+        '200': { $ref: '#/components/responses/BatchRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  # ================= QUOTES =================
+  /quotes:
+    get:
+      tags: [Quotes]
+      summary: Yêu cầu báo giá của khách đang đăng nhập
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/QuoteStatus' } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/QuoteSummary' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Quotes]
+      summary: Tạo yêu cầu DRAFT
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteInput' }
+      responses:
+        '201': { $ref: '#/components/responses/QuoteRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /quotes/{code}:
+    parameters: [{ $ref: '#/components/parameters/QuoteCode' }]
+    get:
+      tags: [Quotes]
+      summary: Chi tiết; nội dung khác nhau theo người xem (xem viewerRole)
+      security: [{ session: [] }]
+      responses:
+        '200': { $ref: '#/components/responses/QuoteRes' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Quotes]
+      summary: Sửa yêu cầu, chỉ khi DRAFT
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/QuoteInput' }
+      responses:
+        '200': { $ref: '#/components/responses/QuoteRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Quotes]
+      summary: Xóa yêu cầu DRAFT
+      security: [{ session: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /quotes/{code}/send:
+    post:
+      tags: [Quotes]
+      summary: DRAFT → SENT; thông báo các xưởng cùng danh mục
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/QuoteCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionBody' }
+      responses:
+        '200': { $ref: '#/components/responses/QuoteRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /quotes/{code}/accept:
+    post:
+      tags: [Quotes]
+      summary: BIDDING → ACCEPTED; giá chào còn lại sang REJECTED (một transaction)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/QuoteCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AcceptBody' }
+            example: { bidId: 57, version: 3 }
+      responses:
+        '200': { $ref: '#/components/responses/QuoteRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /quotes/{code}/cancel:
+    post:
+      tags: [Quotes]
+      summary: Hủy từ DRAFT, SENT, BIDDING
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/QuoteCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CancelBody' }
+      responses:
+        '200': { $ref: '#/components/responses/QuoteRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /quotes/{code}/confirm-delivery:
+    post:
+      tags: [Quotes]
+      summary: IN_PRODUCTION → DELIVERED (khách xác nhận đã nhận)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/QuoteCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionBody' }
+      responses:
+        '200': { $ref: '#/components/responses/QuoteRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /quotes/{code}/my-bid:
+    parameters: [{ $ref: '#/components/parameters/QuoteCode' }]
+    put:
+      tags: [Quotes]
+      summary: Nghệ nhân tạo hoặc sửa giá chào; giá chào đầu tiên chuyển yêu cầu sang BIDDING
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BidInput' }
+      responses:
+        '200':
+          description: Giá chào của mình
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Bid' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+    delete:
+      tags: [Quotes]
+      summary: Rút giá chào (WITHDRAWN)
+      security: [{ session: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /quotes/{code}/start-production:
+    post:
+      tags: [Quotes]
+      summary: ACCEPTED → IN_PRODUCTION (hộ thắng)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/QuoteCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/VersionBody' }
+      responses:
+        '200': { $ref: '#/components/responses/QuoteRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /quotes/{code}/batches:
+    post:
+      tags: [Quotes]
+      summary: Hộ thắng gắn lô của xưởng mình vào đơn (chỉ khi IN_PRODUCTION)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/QuoteCode' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AttachBatchBody' }
+      responses:
+        '200': { $ref: '#/components/responses/QuoteRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /quotes/{code}/batches/{batchCode}:
+    delete:
+      tags: [Quotes]
+      summary: Gỡ lô khỏi đơn (chỉ khi IN_PRODUCTION)
+      security: [{ session: [] }]
+      parameters:
+        - $ref: '#/components/parameters/QuoteCode'
+        - { name: batchCode, in: path, required: true, schema: { type: string } }
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /artisan/quotes/open:
+    get:
+      tags: [Quotes]
+      summary: Yêu cầu SENT/BIDDING còn hạn; cùng danh mục xưởng xếp trước
+      security: [{ session: [] }]
+      parameters:
+        - { name: category, in: query, schema: { type: string }, description: Slug danh mục }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/OpenQuote' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /artisan/quotes:
+    get:
+      tags: [Quotes]
+      summary: Các yêu cầu mình đã chào giá
+      security: [{ session: [] }]
+      parameters:
+        - { name: bidStatus, in: query, schema: { $ref: '#/components/schemas/BidStatus' } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/OpenQuote' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  # ================= NEWS & NOTIFICATIONS =================
+  /news:
+    get:
+      tags: [News]
+      summary: Tin PUBLISHED, tin ghim lên đầu
+      parameters:
+        - { name: type, in: query, schema: { $ref: '#/components/schemas/NewsType' } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách tin
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/NewsCard' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+  /news/{slug}:
+    get:
+      tags: [News]
+      summary: Chi tiết tin
+      parameters: [{ $ref: '#/components/parameters/Slug' }]
+      responses:
+        '200': { $ref: '#/components/responses/NewsRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /notifications:
+    get:
+      tags: [Notifications]
+      summary: Thông báo của mình, mới nhất trước
+      security: [{ session: [] }]
+      parameters:
+        - { name: unreadOnly, in: query, schema: { type: boolean } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Notification' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /notifications/unread-count:
+    get:
+      tags: [Notifications]
+      summary: Số thông báo chưa đọc (frontend gọi mỗi 30 giây)
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Số lượng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      count: { type: integer, example: 3 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Đánh dấu tất cả đã đọc
+      security: [{ session: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+  /notifications/{id}/read:
+    post:
+      tags: [Notifications]
+      summary: Đánh dấu đã đọc
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  # ================= ADMIN =================
+  /admin/stats:
+    get:
+      tags: [Admin]
+      summary: Số liệu tổng quan
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: Thống kê
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Stats' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/applications:
+    get:
+      tags: [Admin]
+      summary: Hồ sơ nghệ nhân
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Application' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/applications/{id}:
+    get:
+      tags: [Admin]
+      summary: Chi tiết hồ sơ
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/ApplicationRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /admin/applications/{id}/approve:
+    post:
+      tags: [Admin]
+      summary: Duyệt; user ACTIVE, tạo xưởng, gửi thông báo (một transaction)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200': { $ref: '#/components/responses/ApplicationRes' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/applications/{id}/reject:
+    post:
+      tags: [Admin]
+      summary: Từ chối, bắt buộc lý do
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 5, maxLength: 500 }
+      responses:
+        '200': { $ref: '#/components/responses/ApplicationRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/users:
+    get:
+      tags: [Admin]
+      summary: Danh sách người dùng
+      security: [{ session: [] }]
+      parameters:
+        - { name: role, in: query, schema: { $ref: '#/components/schemas/Role' } }
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/UserStatus' } }
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/AdminUser' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/users/{id}/status:
+    patch:
+      tags: [Admin]
+      summary: Khóa hoặc mở khóa; khóa thì xóa mọi phiên của người đó
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [ACTIVE, LOCKED] }
+      responses:
+        '200':
+          description: Người dùng
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AdminUser' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/quotes:
+    get:
+      tags: [Admin]
+      summary: Mọi yêu cầu báo giá, chỉ đọc
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/QuoteStatus' } }
+        - $ref: '#/components/parameters/Q'
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/QuoteSummary' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/news:
+    get:
+      tags: [Admin]
+      summary: Tin tức mọi trạng thái
+      security: [{ session: [] }]
+      parameters:
+        - { name: status, in: query, schema: { $ref: '#/components/schemas/NewsStatus' } }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: Danh sách
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/NewsDetail' }
+                  meta: { $ref: '#/components/schemas/Meta' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Admin]
+      summary: Tạo tin
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewsInput' }
+      responses:
+        '201': { $ref: '#/components/responses/NewsRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/news/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Admin]
+      summary: Sửa, đăng, ẩn tin
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/NewsInput' }
+      responses:
+        '200': { $ref: '#/components/responses/NewsRes' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Admin]
+      summary: Xóa tin DRAFT
+      security: [{ session: [] }]
+      responses:
+        '204': { $ref: '#/components/responses/NoContent' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+  /admin/categories:
+    post:
+      tags: [Admin]
+      summary: Thêm danh mục
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '201':
+          description: Danh mục
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Category' }
+        '400': { $ref: '#/components/responses/ValidationFailed' }
+  /admin/categories/{id}:
+    patch:
+      tags: [Admin]
+      summary: Sửa danh mục
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CategoryInput' }
+      responses:
+        '200':
+          description: Danh mục
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Category' }
+        '404': { $ref: '#/components/responses/NotFound' }
