@@ -32,8 +32,6 @@ export const config = {
   sessionSecret: required('SESSION_SECRET'),
   // Demo qua IP trong mạng LAN dùng http, nên cookie `secure` phải tắt được
   cookieSecure: process.env.COOKIE_SECURE === 'true',
-  // Trống thì tự tìm IP LAN lúc khởi động (utils/network.js của Backend 2)
-  baseUrl: process.env.BASE_URL || '',
   paths: {
     serverRoot,
     uploads: path.join(serverRoot, 'uploads'),

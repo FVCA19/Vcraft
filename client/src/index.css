@@ -1,0 +1,140 @@
+@import "tailwindcss";
+
+@theme {
+  --color-raw-silk-ivory: #FAF6F0;
+  --color-champagne-cream: #F3ECE1;
+  --color-surface-elevated: #FFFFFF;
+  --color-deep-indigo-silk: #162A45;
+  --color-warm-amber-gold: #B87333;
+  --color-soft-silk-sand: #E8DFD1;
+  --color-indigo-gradient-mid: #1F3B61;
+  --color-champagne-gradient-mid: #E8D8C0;
+  --color-map-paper: #F5EFE6;
+  --color-map-water: #DCE5F2;
+  --color-map-road: #FFFDF9;
+
+  --color-primary: #162A45;
+  --color-on-primary: #FFFFFF;
+  --color-primary-container: #E8EEF7;
+  --color-on-primary-container: #162A45;
+
+  --color-accent: #B87333;
+  --color-on-accent: #1B1B1B;
+  --color-accent-container: #FDF3E7;
+  --color-on-accent-container: #7A4512;
+
+  --color-surface: #FAF6F0;
+  --color-surface-container-low: #F3ECE1;
+  --color-surface-container: #E8DFD1;
+  --color-on-surface: #1B1917;
+  --color-on-surface-muted: #57534E;
+
+  --color-outline: #8B7D6B;
+  --color-outline-variant: #E8DFD1;
+
+  --color-shadow-sand-08: rgba(139, 107, 74, 0.08);
+  --color-shadow-sand-12: rgba(139, 107, 74, 0.12);
+  --color-shadow-sand-14: rgba(139, 107, 74, 0.14);
+  --color-shadow-sand-16: rgba(139, 107, 74, 0.16);
+  --color-shadow-accent-35: rgba(184, 115, 51, 0.35);
+  --color-shadow-accent-38: rgba(184, 115, 51, 0.38);
+  --color-shadow-accent-40: rgba(184, 115, 51, 0.4);
+  --color-shadow-accent-42: rgba(184, 115, 51, 0.42);
+  --color-shadow-accent-45: rgba(184, 115, 51, 0.45);
+  --color-shadow-primary-22: rgba(22, 42, 69, 0.22);
+
+  --color-status-approved: #15803D;
+  --color-status-approved-bg: #ECFDF5;
+  --color-on-status-approved: #FFFFFF;
+
+  --color-status-pending: #B45309;
+  --color-status-pending-bg: #FFFBEB;
+  --color-status-pending-text: #92400E;
+
+  --color-status-draft: #57534E;
+  --color-status-draft-bg: #F5F5F4;
+
+  --color-status-rejected: #B91C1C;
+  --color-status-rejected-bg: #FEF2F2;
+
+  --font-display: "Playfair Display", Georgia, serif;
+  --font-headline: "Playfair Display", Georgia, serif;
+  --font-title: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-body: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-label: "Be Vietnam Pro", system-ui, sans-serif;
+  --font-mono: "Red Hat Mono", ui-monospace, monospace;
+
+  --spacing-gutter-xs: 4px;
+  --spacing-gutter-sm: 8px;
+  --spacing-gutter-md: 16px;
+  --spacing-gutter-lg: 24px;
+  --spacing-gutter-xl: 32px;
+  --spacing-section: 56px;
+
+  --text-display-lg: 2.75rem;
+  --text-display-lg--line-height: 3.375rem;
+  --text-display-lg--letter-spacing: -0.5px;
+
+  --text-headline-lg: 2rem;
+  --text-headline-lg--line-height: 2.625rem;
+  --text-headline-lg--letter-spacing: -0.25px;
+
+  --text-headline-md: 1.5rem;
+  --text-headline-md--line-height: 2rem;
+
+  --text-headline-sm: 1.25rem;
+  --text-headline-sm--line-height: 1.75rem;
+
+  --text-title-md: 1rem;
+  --text-title-md--line-height: 1.5rem;
+
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.625rem;
+
+  --text-body-md: 0.875rem;
+  --text-body-md--line-height: 1.375rem;
+
+  --text-label-lg: 0.875rem;
+  --text-label-lg--line-height: 1.25rem;
+
+  --text-label-md: 0.75rem;
+  --text-label-md--line-height: 1rem;
+  --text-label-md--letter-spacing: 0.2px;
+
+  --text-mono-sm: 0.75rem;
+  --text-mono-sm--line-height: 1rem;
+  --text-mono-sm--letter-spacing: 0.2px;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
+    font-family: var(--font-body);
+  }
+
+  button,
+  a {
+    cursor: pointer;
+  }
+
+  input[type="checkbox"]:focus-visible,
+  button:focus-visible,
+  a:focus-visible,
+  select:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "summary": "Plan to create a comprehensive English DESIGN.md specification at the project root documenting the complete vCraft Stitch design system (color palette, typography, spacing, border radii, motion tokens, buttons, cards, badges, inputs, and silk-wave motifs) while confirming the existing React 19 + Vite + Tailwind CSS v4 stack.",
+  "updatedAt": "2026-12-19T04:01:28.860127182Z",
+  "requestFeedback": true,
+  "userFacing": true
+}
