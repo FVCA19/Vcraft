@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { authApi, type ApiUser } from '../lib/api';
+import { notificationsApi } from '../lib/notificationsApi';
 import type {
   AppNotification,
   AuthUser,
@@ -53,10 +54,12 @@ function parseHashToRoute(): RouteState {
     '/xuong-lua',
     '/ban-do',
     '/tin-tuc',
+    '/tin-tuc/chi-tiet',
     '/dang-ky',
     '/dang-nhap',
     '/truy-xuat',
     '/buyer/bao-gia',
+    '/buyer/bao-gia/chi-tiet',
     '/artisan',
     '/admin',
     '/thong-bao',
@@ -70,6 +73,7 @@ function parseHashToRoute(): RouteState {
     workshopId: params.get('workshop') || undefined,
     batchCode: params.get('batch') || undefined,
     newsId: params.get('article') || undefined,
+    quoteCode: params.get('quote') || undefined,
   };
 }
 
@@ -79,6 +83,7 @@ function routeToHash(route: RouteState): string {
   if (route.workshopId) params.set('workshop', route.workshopId);
   if (route.batchCode) params.set('batch', route.batchCode);
   if (route.newsId) params.set('article', route.newsId);
+  if (route.quoteCode) params.set('quote', route.quoteCode);
   const qs = params.toString();
   return `#${route.path}${qs ? `?${qs}` : ''}`;
 }
@@ -97,6 +102,7 @@ interface AppContextValue {
   visits: VisitBooking[];
   notifications: AppNotification[];
   unreadCount: number;
+  refreshUnreadCount: () => Promise<void>;
   addRfq: (payload: Omit<RfqRequest, 'id' | 'createdAt' | 'status'>) => RfqRequest;
   replyRfq: (id: string, quotedPrice: string, artisanReply: string) => void;
   acceptRfq: (id: string) => void;
@@ -139,6 +145,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     readJson<AppNotification[]>(STORAGE_KEYS.notifications, INITIAL_NOTIFICATIONS)
   );
   const [toast, setToast] = useState<string | null>(null);
+  const [remoteUnreadCount, setRemoteUnreadCount] = useState<number | null>(null);
+
+  const refreshUnreadCount = useCallback(async () => {
+    const result = await notificationsApi.unreadCount();
+    setRemoteUnreadCount(result.count);
+  }, []);
+
+  useEffect(() => {
+    if (!user) { setRemoteUnreadCount(null); return; }
+    let active = true;
+    const poll = async () => {
+      try {
+        const result = await notificationsApi.unreadCount();
+        if (active) setRemoteUnreadCount(result.count);
+      } catch { /* API thông báo chưa có: giữ dữ liệu mẫu cho bản xem trước. */ }
+    };
+    void poll();
+    const timer = window.setInterval(() => void poll(), 30_000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [user?.email]);
 
   const showToast = useCallback((message: string) => {
     setToast(message);
@@ -246,7 +272,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       await authApi.logout();
       setUser(null);
       showToast('Đã đăng xuất khỏi tài khoản vCraft.');
-      navigate(['/buyer/bao-gia', '/artisan', '/admin', '/thong-bao'].includes(route.path) ? '/dang-nhap' : '/');
+      navigate(['/buyer/bao-gia', '/buyer/bao-gia/chi-tiet', '/artisan', '/admin', '/thong-bao'].includes(route.path) ? '/dang-nhap' : '/');
     } catch (cause) {
       showToast(cause instanceof Error ? cause.message : 'Không thể đăng xuất.');
     }
@@ -407,7 +433,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
   }, []);
 
-  const unreadCount = notifications.filter((n) => !n.read).length;
+  const unreadCount = remoteUnreadCount ?? notifications.filter((n) => !n.read).length;
 
   return (
     <AppContext.Provider
@@ -425,6 +451,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         visits,
         notifications,
         unreadCount,
+        refreshUnreadCount,
         addRfq,
         replyRfq,
         acceptRfq,

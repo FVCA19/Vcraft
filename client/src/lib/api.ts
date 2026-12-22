@@ -40,6 +40,17 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   return body.data;
 }
 
+/** OpenAPI limits list responses to 50 items per page. */
+export async function apiAllPages<T>(path: string): Promise<T[]> {
+  const all: T[] = [];
+  for (let page = 1; ; page += 1) {
+    const separator = path.includes('?') ? '&' : '?';
+    const batch = await apiRequest<T[]>(`${path}${separator}limit=50&page=${page}`);
+    all.push(...batch);
+    if (batch.length < 50) return all;
+  }
+}
+
 export const authApi = {
   login: (email: string, password: string) => apiRequest<ApiUser>('/api/auth/login', {
     method: 'POST', body: JSON.stringify({ email, password }),

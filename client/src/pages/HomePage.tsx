@@ -379,7 +379,7 @@ export const HomePage: React.FC = () => {
           {visibleNews.map((article) => (
             <article
               key={article.id}
-              onClick={() => navigate({ path: '/tin-tuc', newsId: article.id })}
+              onClick={() => navigate({ path: '/tin-tuc/chi-tiet', newsId: article.id })}
               className="cursor-pointer group h-full bg-surface-elevated rounded-2xl border border-soft-silk-sand overflow-hidden flex flex-col shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)] hover:shadow-[0_18px_36px_-12px_var(--color-shadow-sand-16)] transition-shadow duration-200"
             >
               <div className="aspect-[4/3] overflow-hidden bg-champagne-cream">

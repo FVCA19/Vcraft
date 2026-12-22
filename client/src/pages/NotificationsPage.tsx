@@ -1,66 +1,59 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Bell, CheckCheck } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { ApiError } from '../lib/api';
+import { notificationsApi, type ServerNotification } from '../lib/notificationsApi';
 
 export const NotificationsPage: React.FC = () => {
-  const { notifications, unreadCount, markAllNotificationsRead, navigate } = useApp();
+  const { user, notifications, markAllNotificationsRead, refreshUnreadCount, navigate } = useApp();
+  const [items, setItems] = useState<ServerNotification[]>([]);
+  const [demo, setDemo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [unreadOnly, setUnreadOnly] = useState(false);
 
-  return (
-    <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-gutter-xl py-section flex flex-col gap-gutter-lg">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <span className="font-label text-label-md font-medium text-on-accent-container">
-            Hộp thư vCraft
-          </span>
-          <h1 className="font-display text-headline-lg font-semibold text-primary mt-1">
-            Thông báo &amp; Cập nhật
-          </h1>
-        </div>
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={markAllNotificationsRead}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full border border-soft-silk-sand bg-surface-elevated font-label text-label-md font-medium text-primary hover:bg-champagne-cream"
-          >
-            <CheckCheck className="w-4 h-4" aria-hidden="true" />
-            <span>Đánh dấu đã đọc</span>
-          </button>
-        )}
-      </div>
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    void notificationsApi.list().then((result) => { if (active) { setItems(result); setDemo(false); } }).catch((cause) => {
+      if (!active) return;
+      if (cause instanceof ApiError && cause.status === 404) setDemo(true);
+      else setError(cause instanceof Error ? cause.message : 'Không tải được thông báo.');
+    });
+    return () => { active = false; };
+  }, [user?.email]);
 
-      <div className="flex flex-col gap-3">
-        {notifications.map((n) => (
-          <article
-            key={n.id}
-            className={`rounded-2xl border p-gutter-lg flex items-start gap-4 ${
-              n.read
-                ? 'bg-surface-elevated border-soft-silk-sand'
-                : 'bg-champagne-cream border-accent/40'
-            }`}
-          >
-            <span className="w-10 h-10 rounded-full bg-surface-elevated border border-soft-silk-sand flex items-center justify-center text-primary shrink-0">
-              <Bell className="w-4 h-4" aria-hidden="true" />
-            </span>
-            <div className="flex-1 min-w-0">
-              <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h2 className="font-headline text-title-md font-semibold text-primary">{n.title}</h2>
-                <span className="font-label text-label-md text-on-surface-muted">{n.time}</span>
-              </div>
-              <p className="font-body text-body-md text-on-surface-muted mt-1">{n.message}</p>
-            </div>
-          </article>
-        ))}
-      </div>
+  const markAll = async () => {
+    if (demo) { markAllNotificationsRead(); return; }
+    try {
+      await notificationsApi.markAllRead();
+      setItems((old) => old.map((item) => ({ ...item, readAt: item.readAt || new Date().toISOString() })));
+      await refreshUnreadCount();
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không đánh dấu được thông báo.'); }
+  };
 
-      <div>
-        <button
-          type="button"
-          onClick={() => navigate('/')}
-          className="font-label text-label-md font-medium text-primary hover:underline"
-        >
-          ← Quay về trang chủ
-        </button>
-      </div>
-    </main>
-  );
+  const open = async (item: ServerNotification) => {
+    try {
+      if (!item.readAt) {
+        await notificationsApi.markRead(item.id);
+        setItems((old) => old.map((current) => current.id === item.id ? { ...current, readAt: new Date().toISOString() } : current));
+        await refreshUnreadCount();
+      }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : 'Không cập nhật được thông báo.'); }
+    const quoteCode = item.link?.match(/^\/bao-gia\/([^/?#]+)/)?.[1];
+    if (quoteCode) navigate({ path: '/buyer/bao-gia/chi-tiet', quoteCode: decodeURIComponent(quoteCode) });
+  };
+
+  if (!user) return <main className="flex-1 p-8 text-center"><button type="button" onClick={() => navigate('/dang-nhap')} className="text-on-accent-container underline">Đăng nhập để xem thông báo</button></main>;
+  const visibleItems = demo
+    ? notifications.filter((item) => !unreadOnly || !item.read).map((item) => ({ id: item.id, title: item.title, detail: item.message, date: item.time, read: item.read, link: null as string | null }))
+    : items.filter((item) => !unreadOnly || !item.readAt).map((item) => ({ id: item.id, title: item.title, detail: item.type.replaceAll('_', ' '), date: new Date(item.createdAt).toLocaleString('vi-VN'), read: !!item.readAt, link: item.link }));
+  const hasUnread = visibleItems.some((item) => !item.read);
+
+  return <main className="flex-1 max-w-3xl w-full mx-auto px-4 sm:px-gutter-xl py-section flex flex-col gap-gutter-lg">
+    <div className="flex flex-wrap justify-between items-end gap-4"><div><span className="font-label text-on-accent-container">Hộp thư vCraft</span><h1 className="font-display text-headline-lg font-semibold text-primary">Thông báo</h1></div>{hasUnread && <button type="button" onClick={() => void markAll()} className="inline-flex items-center gap-2 rounded-full bg-surface-elevated border border-soft-silk-sand px-4 py-2 text-primary"><CheckCheck className="w-4 h-4" />Đánh dấu đã đọc</button>}</div>
+    <label className="self-start flex items-center gap-2 font-label text-on-surface-muted"><input type="checkbox" checked={unreadOnly} onChange={(event) => setUnreadOnly(event.target.checked)} />Chỉ xem chưa đọc</label>
+    {demo && <p className="rounded-xl bg-champagne-cream p-3 text-on-surface-muted">Đang xem thông báo mẫu; API thông báo chưa có trên máy chủ hiện tại.</p>}
+    {error && <p role="alert" className="rounded-xl bg-status-rejected-bg p-3 text-status-rejected">{error}</p>}
+    <div className="grid gap-3">{visibleItems.length ? visibleItems.map((item) => <button type="button" key={item.id} onClick={() => { if (!demo) { const original = items.find((current) => current.id === item.id); if (original) void open(original); } }} className={`w-full rounded-2xl border p-gutter-lg flex items-start gap-4 text-left ${item.read ? 'bg-surface-elevated border-soft-silk-sand' : 'bg-champagne-cream border-accent/40'}`}><span className="w-10 h-10 rounded-full bg-surface-elevated flex items-center justify-center text-primary shrink-0"><Bell className="w-4 h-4" /></span><span className="flex-1 min-w-0"><strong className="font-headline text-title-md text-primary">{item.title}</strong><span className="block font-body text-body-md text-on-surface-muted mt-1">{item.detail}</span><span className="block font-label text-label-md text-on-surface-muted mt-2">{item.date}</span></span></button>) : <p className="text-center text-on-surface-muted p-8">Không có thông báo.</p>}</div>
+  </main>;
 };

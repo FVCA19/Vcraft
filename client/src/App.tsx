@@ -7,10 +7,12 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { WorkshopProfilePage } from './pages/WorkshopProfilePage';
 import { VillageMapPage } from './pages/VillageMapPage';
 import { NewsEventsPage } from './pages/NewsEventsPage';
+import { NewsDetailPage } from './pages/NewsDetailPage';
 import { RegisterBuyerPage } from './pages/RegisterBuyerPage';
 import { LoginPage } from './pages/LoginPage';
 import { TraceabilityPage } from './pages/TraceabilityPage';
 import { BuyerPortalPage } from './pages/BuyerPortalPage';
+import { QuoteDetailPage } from './pages/QuoteDetailPage';
 import { ArtisanPortalPage } from './pages/ArtisanPortalPage';
 import { AdminPortalPage } from './pages/AdminPortalPage';
 import { NotificationsPage } from './pages/NotificationsPage';
@@ -44,8 +46,10 @@ const AppRouter: React.FC = () => {
       {route.path === '/xuong-lua' && <WorkshopProfilePage />}
       {route.path === '/ban-do' && <VillageMapPage />}
       {route.path === '/tin-tuc' && <NewsEventsPage />}
+      {route.path === '/tin-tuc/chi-tiet' && <NewsDetailPage />}
       {route.path === '/truy-xuat' && <TraceabilityPage />}
       {route.path === '/buyer/bao-gia' && <BuyerPortalPage />}
+      {route.path === '/buyer/bao-gia/chi-tiet' && <QuoteDetailPage />}
       {route.path === '/artisan' && <ArtisanPortalPage />}
       {route.path === '/admin' && <AdminPortalPage />}
       {route.path === '/thong-bao' && <NotificationsPage />}

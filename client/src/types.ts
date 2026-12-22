@@ -16,10 +16,12 @@ export type RoutePath =
   | '/xuong-lua'
   | '/ban-do'
   | '/tin-tuc'
+  | '/tin-tuc/chi-tiet'
   | '/dang-ky'
   | '/dang-nhap'
   | '/truy-xuat'
   | '/buyer/bao-gia'
+  | '/buyer/bao-gia/chi-tiet'
   | '/artisan'
   | '/admin'
   | '/thong-bao';
@@ -30,6 +32,7 @@ export interface RouteState {
   workshopId?: string;
   batchCode?: string;
   newsId?: string;
+  quoteCode?: string;
 }
 
 export type ProductCategory = 'khan-lua' | 'vai-lua-van' | 'ao-dai-lua' | 'ca-vat-lua';
