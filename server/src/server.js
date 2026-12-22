@@ -1,5 +1,7 @@
 // Điểm khởi động: mở cổng cho app Express trên 0.0.0.0 để điện thoại trong mạng LAN truy cập được,
 // và đóng kết nối CSDL gọn gàng khi tắt server.
+import { lanUrl, baseUrl } from './utils/network.js';
+import { startExpiryJob } from './jobs/expireQuotes.js';
 import { createApp } from './app.js';
 import { config } from './config/index.js';
 import { prisma } from './utils/prisma.js';
@@ -10,10 +12,11 @@ const app = createApp();
 const server = app.listen(config.port, '0.0.0.0', (err) => {
   if (err) throw err;
   console.log(`vCraft đang chạy: http://localhost:${config.port}`);
-  // TODO(Backend 2): in thêm địa chỉ LAN (utils/network.js) để mở trên điện thoại
+  console.log(lanUrl ? 'LAN: ' + lanUrl : 'Không tìm thấy địa chỉ LAN');
+  console.log('Địa chỉ gốc của QR: ' + baseUrl);
 });
 
-// TODO(Backend 2): khởi động tác vụ định kỳ trong src/jobs/ (tự hủy yêu cầu báo giá hết hạn)
+const expiryJob = startExpiryJob();
 
 /**
  * Tắt server: ngừng nhận request mới, chờ request đang chạy xong rồi ngắt kết nối CSDL.
@@ -22,6 +25,7 @@ const server = app.listen(config.port, '0.0.0.0', (err) => {
  */
 function shutdown(signal) {
   console.log(`Nhận ${signal}, đang tắt server...`);
+  expiryJob.stop();
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

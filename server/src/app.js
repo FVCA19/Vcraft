@@ -6,6 +6,8 @@ import express from 'express';
 import { config } from './config/index.js';
 import { createSessionMiddleware } from './config/session.js';
 import { apiNotFound, errorHandler } from './middlewares/errorHandler.js';
+import { publicBatches, artisanBatches, landing } from './modules/batches/batches.routes.js';
+import quoteRoutes from './modules/quotes/quotes.routes.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import meRoutes from './modules/me/me.routes.js';
 import imagesRoutes from './modules/images/images.routes.js';
@@ -35,8 +37,12 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/me', meRoutes);
   app.use('/api/images', imagesRoutes);
+  app.use('/api/batches', publicBatches);
+  app.use('/api/artisan/batches', artisanBatches);
+  app.get('/lo/:code', landing);
 
   // Request /api không khớp route nào: trả 404 JSON, không rơi xuống history fallback
+  app.use('/api/quotes', quoteRoutes);
   app.use('/api', apiNotFound);
 
   // Bản build frontend + history fallback: mọi đường dẫn không phải /api trả index.html
