@@ -6,6 +6,8 @@ client/dist/
 CLAUDE.local.md
 .claude/settings.local.json
 CLAUDE.md
-docs/
+docs/*
+!docs/openapi.yaml
+!docs/DESIGN.md
 CLAUDE.local.md
 server/CAU-TRUC.md

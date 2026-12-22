@@ -1,0 +1,433 @@
+<!DOCTYPE html><html lang="vi"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bản đồ Làng lụa Vạn Phúc — vCraft</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config" data-stitch-original-src="efd13a3661e124b7===../../tailwind.config.js">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'raw-silk-ivory': '#FAF6F0',
+        'champagne-cream': '#F3ECE1',
+        'surface-elevated': '#FFFFFF',
+        'deep-indigo-silk': '#162A45',
+        'warm-amber-gold': '#B87333',
+        'soft-silk-sand': '#E8DFD1',
+        'primary': '#162A45',
+        'on-primary': '#FFFFFF',
+        'primary-container': '#E8EEF7',
+        'on-primary-container': '#162A45',
+        'accent': '#B87333',
+        'on-accent': '#1B1B1B',
+        'accent-container': '#FDF3E7',
+        'on-accent-container': '#7A4512',
+        'surface': '#FAF6F0',
+        'surface-container-low': '#F3ECE1',
+        'surface-container': '#E8DFD1',
+        'on-surface': '#1B1917',
+        'on-surface-muted': '#57534E',
+        'outline': '#8B7D6B',
+        'outline-variant': '#E8DFD1',
+        'status-approved': '#15803D',
+        'status-approved-bg': '#ECFDF5',
+        'on-status-approved': '#FFFFFF',
+        'status-pending': '#B45309',
+        'status-pending-bg': '#FFFBEB',
+        'status-pending-text': '#92400E',
+        'status-draft': '#57534E',
+        'status-draft-bg': '#F5F5F4',
+        'status-rejected': '#B91C1C',
+        'status-rejected-bg': '#FEF2F2',
+      },
+      borderRadius: {
+        'sm': '8px',
+        'DEFAULT': '12px',
+        'md': '16px',
+        'lg': '24px',
+        'xl': '32px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '56px',
+        'page-margin': '32px',
+      },
+      fontFamily: {
+        'display': ['"Playfair Display"', 'sans-serif'],
+        'headline': ['"Playfair Display"', 'sans-serif'],
+        'title': ['"Be Vietnam Pro"', 'sans-serif'],
+        'body': ['"Be Vietnam Pro"', 'sans-serif'],
+        'label': ['"Be Vietnam Pro"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '54px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['32px', { lineHeight: '40px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['32px', { lineHeight: '42px', letterSpacing: '-0.25px', fontWeight: '600' }],
+        'headline-md': ['24px', { lineHeight: '32px', letterSpacing: '0px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '28px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+        'label-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '200ms',
+        'surface-enter': '300ms',
+        'surface-exit': '180ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&amp;family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&amp;family=Red+Hat+Mono:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar (Shared across vCraft) -->
+    <header class="sticky top-0 z-30 bg-raw-silk-ivory/95 border-b border-soft-silk-sand shrink-0">
+      <div class="max-w-[1440px] mx-auto px-gutter-xl h-16 flex items-center justify-between gap-gutter-lg">
+        <a href="../landing-page/TrangChuVanPhuc.html" class="flex items-baseline gap-2.5 shrink-0">
+          <span class="font-display text-headline-md text-primary" data-design-text-token="headline-md">vCraft</span>
+          <span class="font-body text-body-md text-on-surface-muted border-l border-soft-silk-sand pl-2.5" data-design-text-token="body-md">Làng lụa Vạn Phúc</span>
+        </a>
+
+        <nav aria-label="Điều hướng chính" class="flex items-center gap-gutter-xl h-full">
+          <a href="../landing-page/TrangChuVanPhuc.html" class="h-full inline-flex items-center border-b-2 border-transparent font-label text-label-lg text-on-surface-muted hover:text-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Trang chủ</span>
+          </a>
+          <a href="../product-catalog/DanhMucSanPhamLua.html" class="h-full inline-flex items-center border-b-2 border-transparent font-label text-label-lg text-on-surface-muted hover:text-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Sản phẩm</span>
+          </a>
+          <a href="../workshop-profile/HoSoXuongNgheNhan.html" class="h-full inline-flex items-center border-b-2 border-transparent font-label text-label-lg text-on-surface-muted hover:text-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Xưởng lụa</span>
+          </a>
+          <a href="../village-map/BanDoLangNghe.html" aria-current="page" class="h-full inline-flex items-center border-b-2 border-accent font-label text-label-lg text-primary">
+            <span data-design-text-token="label-lg">Bản đồ làng nghề</span>
+          </a>
+          <a href="../news-events/TinTucSuKien.html" class="h-full inline-flex items-center border-b-2 border-transparent font-label text-label-lg text-on-surface-muted hover:text-primary transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Tin tức</span>
+          </a>
+        </nav>
+
+        <div id="auth-guest-actions" class="flex items-center gap-gutter-sm shrink-0">
+          <a href="../auth/ChonVaiTro.html" data-component-id="button-tertiary" data-component-type="button" data-component-variant="tertiary" class="px-5 py-2 rounded-full bg-surface-elevated text-primary border border-soft-silk-sand font-label text-label-lg hover:bg-champagne-cream transition-colors duration-state-change">
+            <span data-design-text-token="label-lg">Đăng nhập</span>
+          </a>
+          <a href="../auth/DangKyKhachMuaSi.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="px-6 py-2 rounded-full bg-accent text-on-accent font-label text-label-lg hover:opacity-90 transition-opacity duration-state-change shadow-[0_6px_18px_-4px_rgba(184,115,51,0.35)]">
+            <span data-design-text-token="label-lg">Đăng ký</span>
+          </a>
+        </div>
+
+        <div id="auth-buyer-actions" class="hidden items-center gap-gutter-sm shrink-0">
+          <a href="../shared/ThongBaoTaiKhoanVaLoi.html" aria-label="Thông báo" title="Thông báo của bạn" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-surface-elevated border border-soft-silk-sand hover:border-accent text-primary transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-xl">notifications</span>
+            <span class="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-accent text-on-accent font-mono text-[11px] font-medium flex items-center justify-center tabular-nums">3</span>
+          </a>
+          <a href="../buyer-workspace/YeuCauBaoGia.html" class="inline-flex items-center gap-2.5 pl-1.5 pr-4 py-1.5 rounded-full bg-champagne-cream border border-soft-silk-sand hover:border-accent text-primary font-label text-label-lg transition-colors duration-state-change">
+            <span class="w-7 h-7 rounded-full bg-primary text-on-primary text-xs font-label flex items-center justify-center">MA</span>
+            <span class="hidden sm:inline">Nguyễn Minh Anh</span>
+            <span class="text-xs px-2 py-0.5 rounded-full bg-surface-elevated text-on-accent-container border border-soft-silk-sand">Đơn sỉ</span>
+          </a>
+          <a href="../landing-page/TrangChuVanPhuc.html" onclick="localStorage.removeItem(&#39;vcraft_buyer_logged_in&#39;);" class="px-3.5 py-2 rounded-full bg-surface-elevated text-on-surface-muted hover:text-status-rejected border border-soft-silk-sand font-label text-label-md transition-colors duration-state-change">
+            Đăng xuất
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <!-- Full-Viewport Split-Screen Map Workspace (No Footer) -->
+    <main class="flex-1 flex flex-col lg:flex-row min-h-[860px]">
+
+      <!-- Left Floating Sidebar Panel (390px, warm ivory background with soft right shadow) -->
+      <aside class="w-full lg:w-[390px] shrink-0 bg-surface border-r border-soft-silk-sand shadow-[8px_0_30px_-10px_rgba(139,107,74,0.12)] z-10 flex flex-col">
+        <div class="p-gutter-lg border-b border-soft-silk-sand flex flex-col gap-gutter-md">
+          <div>
+            <span class="font-display italic text-body-md text-on-accent-container">Phố Lụa Hà Đông · 18 cơ sở</span>
+            <h1 class="font-headline text-headline-md text-primary mt-0.5" data-design-text-token="headline-md">Bản đồ Làng lụa Vạn Phúc</h1>
+          </div>
+
+          <!-- Pill Search Input -->
+          <div class="relative">
+            <span class="material-symbols-outlined text-lg text-on-surface-muted absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+            <input id="map-search" type="search" placeholder="Tìm tên xưởng, nghệ nhân, địa chỉ..." class="w-full pl-11 pr-4 py-2.5 rounded-full border border-soft-silk-sand bg-surface-elevated font-body text-body-md text-on-surface focus:border-primary focus:ring-primary">
+          </div>
+
+          <!-- Warm-Gold Toggle Switch Card -->
+          <label class="p-3 rounded-2xl bg-champagne-cream border border-soft-silk-sand flex items-center justify-between gap-3 cursor-pointer">
+            <span class="font-label text-label-md text-primary">Chỉ hiển thị xưởng đang mở cửa</span>
+            <span class="relative inline-flex items-center">
+              <input id="open-only-toggle" type="checkbox" class="sr-only peer">
+              <span class="w-11 h-6 bg-soft-silk-sand rounded-full peer peer-checked:bg-accent transition-colors after:content-[&#39;&#39;] after:absolute after:top-0.5 after:left-0.5 after:bg-surface-elevated after:rounded-full after:h-5 after:w-5 after:transition-transform peer-checked:after:translate-x-5"></span>
+            </span>
+          </label>
+        </div>
+
+        <!-- Scrollable Workshop Cards List -->
+        <div id="workshop-list" class="p-gutter-lg flex-1 flex flex-col gap-3">
+          <!-- Card 1 (Active) -->
+          <button type="button" data-workshop="mao" data-open="true" class="workshop-item w-full text-left p-3 rounded-2xl bg-surface-elevated border-2 border-accent shadow-[0_10px_30px_-10px_rgba(139,107,74,0.12)] flex items-center gap-3 transition-all">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrCMaUc-l3MKaZOWf4YfCyUZM5RHytFPVP7Vtvbw4Ci2vr8Cxwr32KkFRg5_AHZcuuXJ13Apqz66022N7MRxHEt5Rox4XFD5rFwYjW8WIs_YaIaStJJu91mv0gvwu2dRR8JJnp8AMRG_SHJ7PNg21OnIVcxZb9h6m-8jeLwVlL5MVH_wgMDMhjOUhLfHOWA_i3Pp2gwdHV7fc0uFZ2KGwHboiYnEgGVWnMrB4qzW5kCEo3uY4iuIZs46Fm5xWtiBJgIOY3o" alt="Xưởng Nghệ nhân Triệu Văn Mão" class="w-16 h-16 rounded-xl object-cover shrink-0" data-stitch-original-src="f859e289cec8784c===../../images/workshop_artisan_portrait.jpg">
+            <div class="flex-1 min-w-0 flex flex-col gap-1">
+              <h2 class="font-headline text-headline-sm text-primary truncate">Xưởng Triệu Văn Mão</h2>
+              <p class="font-body text-body-md text-on-surface-muted truncate">Số 14 Phố Lụa, Vạn Phúc</p>
+              <span class="self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-status-approved-bg text-status-approved font-label text-label-md">
+                <span aria-hidden="true">●</span>
+                <span>Đang mở cửa</span>
+              </span>
+            </div>
+          </button>
+
+          <!-- Card 2 -->
+          <button type="button" data-workshop="minh" data-open="true" class="workshop-item w-full text-left p-3 rounded-2xl bg-surface-elevated border border-soft-silk-sand hover:border-primary shadow-[0_10px_30px_-10px_rgba(139,107,74,0.08)] flex items-center gap-3 transition-all">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB2t9S3b7lR3LuetuVKSiV3sXjGO3nPdAfnabKIYZKtYYs2gMCdwwGZZqqqjAMscwqUZZwbsdOkwzta5spR3ofDEBpNSKbQnv__PwMwaBuX7UBrG0UCH3RO2Hd4Ue1QzOQ0ZktoTkrsbesqguhjoARk-lX9fz9vGTUVVlQGYP6EbhU8IxOK_hZN1a4aWDnO7QJpG7WnX0T_Fe_rTQm7XckmUH24s-YicJqqxfwOxJDvqbhsi0lYGFzsvG25ukNyChaHg0gw" alt="Xưởng Dệt Đỗ Thị Minh" class="w-16 h-16 rounded-xl object-cover shrink-0" data-stitch-original-src="8575f2a5eb8bdf12===../../images/workshop_dyeing_courtyard.jpg">
+            <div class="flex-1 min-w-0 flex flex-col gap-1">
+              <h2 class="font-headline text-headline-sm text-primary truncate">Xưởng Đỗ Thị Minh</h2>
+              <p class="font-body text-body-md text-on-surface-muted truncate">Ngõ 42 Phố Lụa, Vạn Phúc</p>
+              <span class="self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-status-approved-bg text-status-approved font-label text-label-md">
+                <span aria-hidden="true">●</span>
+                <span>Đang mở cửa</span>
+              </span>
+            </div>
+          </button>
+
+          <!-- Card 3 -->
+          <button type="button" data-workshop="htx" data-open="true" class="workshop-item w-full text-left p-3 rounded-2xl bg-surface-elevated border border-soft-silk-sand hover:border-primary shadow-[0_10px_30px_-10px_rgba(139,107,74,0.08)] flex items-center gap-3 transition-all">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrB9j0gteXXPt3LifM2B2uDmbYEGsmWyboRsggmtu1rpKm0A9wl76UlNjY_E2jUFwk5cXKBdNItS3rBigaxei5t95IhBN4MmE9_BoRaSXoYxoN9KdWh2fg0Z1xZKW6_uRcmvMTLpkyeaP1YENxKqlw_OtsHVJmPg3l-Nt_0UBe07AAxdbg5lDpKFXMwFMqfbhwgiszW8_C0hxUk1TyG3E_KFoZPGkF4c4vCCEvQzGzPhIrNaC2wzvnguJSO5" alt="HTX Dệt Lụa Hà Đông" class="w-16 h-16 rounded-xl object-cover shrink-0" data-stitch-original-src="42a70188daeb6acf===../../images/silk_macro_weave.jpg">
+            <div class="flex-1 min-w-0 flex flex-col gap-1">
+              <h2 class="font-headline text-headline-sm text-primary truncate">HTX Lụa Hà Đông</h2>
+              <p class="font-body text-body-md text-on-surface-muted truncate">Đường Vạn Phúc Trung tâm</p>
+              <span class="self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-status-approved-bg text-status-approved font-label text-label-md">
+                <span aria-hidden="true">●</span>
+                <span>Đang mở cửa</span>
+              </span>
+            </div>
+          </button>
+
+          <!-- Card 4 -->
+          <button type="button" data-workshop="tam" data-open="false" class="workshop-item w-full text-left p-3 rounded-2xl bg-surface-elevated border border-soft-silk-sand hover:border-primary shadow-[0_10px_30px_-10px_rgba(139,107,74,0.08)] flex items-center gap-3 transition-all">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC_k-dg8MOTtMmXmVePSs_p3XrwSKMzD73h0hFaA02Qfuvuk1p7VXsb3_2AkH-N40ehYXhGKvoxrKF6vcdm6uijF63E5pz4XcbQf9EWEQga1ORGpKosaL1AMybMry2wp_AR3uUig86lJbdOxOclN_ptTuQn3tuvVkcE46hsae4kfFdGB8bdRn58uTpQSy9POXHpXVq90vkVk-sqBoVmzuDM1O8fsiQ3RZ1TwGpNpXXKSKxw_hhdog" alt="Xưởng Đũi Nguyễn Văn Tám" class="w-16 h-16 rounded-xl object-cover shrink-0" data-stitch-original-src="e77805ee9ef8a32e===../../images/silk_raw_dui.jpg">
+            <div class="flex-1 min-w-0 flex flex-col gap-1">
+              <h2 class="font-headline text-headline-sm text-primary truncate">Xưởng Nguyễn Văn Tám</h2>
+              <p class="font-body text-body-md text-on-surface-muted truncate">Ngõ 18 Cầu Am, Vạn Phúc</p>
+              <span class="self-start inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-status-pending-bg text-status-pending-text font-label text-label-md">
+                <span aria-hidden="true">●</span>
+                <span>Nghỉ trưa · Mở 14:00</span>
+              </span>
+            </div>
+          </button>
+        </div>
+      </aside>
+
+      <!-- Right Map Canvas: Full-height Warm Sepia & Cream Stylized Leaflet View -->
+      <section class="flex-1 relative min-h-[860px] bg-champagne-cream overflow-hidden" aria-label="Bản đồ tương tác Làng lụa Vạn Phúc">
+        <svg viewBox="0 0 1050 860" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 w-full h-full object-cover" role="img" aria-label="Bản đồ khu vực Phố Lụa Vạn Phúc">
+          <rect width="1050" height="860" fill="#F5EFE6"></rect>
+          <!-- Land parcels -->
+          <path d="M0 140 H1050 M0 280 H1050 M0 420 H1050 M0 560 H1050 M0 700 H1050 M175 0 V860 M350 0 V860 M525 0 V860 M700 0 V860 M875 0 V860" stroke="#E8DFD1" stroke-width="1"></path>
+          <!-- Nhue River -->
+          <path d="M-30 760 Q 240 620, 520 670 T 1090 540" fill="none" stroke="#DCE5F2" stroke-width="46" stroke-linecap="round"></path>
+          <!-- Village Roads -->
+          <path d="M70 190 L980 265" stroke="#FFFDF9" stroke-width="18" stroke-linecap="round"></path>
+          <path d="M290 50 L370 810" stroke="#FFFDF9" stroke-width="16" stroke-linecap="round"></path>
+          <path d="M630 80 L590 780" stroke="#FFFDF9" stroke-width="14" stroke-linecap="round"></path>
+          <path d="M120 460 L920 510" stroke="#FFFDF9" stroke-width="14" stroke-linecap="round"></path>
+          <path d="M450 220 L480 480" stroke="#FFFDF9" stroke-width="10" stroke-linecap="round"></path>
+          <!-- Landmarks -->
+          <text x="410" y="210" fill="#57534E" font-size="14" font-family="Be Vietnam Pro, sans-serif" font-weight="600">Phố Lụa Vạn Phúc</text>
+          <text x="740" y="610" fill="#162A45" font-size="13" font-family="Be Vietnam Pro, sans-serif" font-weight="500">Sông Nhuệ</text>
+          <text x="150" y="446" fill="#57534E" font-size="12" font-family="Be Vietnam Pro, sans-serif">Đường Vạn Phúc</text>
+          <text x="645" y="135" fill="#8B7D6B" font-size="12" font-family="Be Vietnam Pro, sans-serif">Cổng Làng Vạn Phúc</text>
+        </svg>
+
+        <!-- Custom Silk-Spool Pins -->
+        <!-- Pin 1: Trieu Van Mao (Selected by default) -->
+        <button type="button" data-workshop="mao" class="map-spool-pin absolute top-[46%] left-[33%] -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 px-3.5 py-2 rounded-full bg-accent text-on-accent shadow-lg border-2 border-surface-elevated font-label text-label-md transition-transform hover:scale-105 z-10">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">spool</span>
+          <span>Xưởng Triệu Văn Mão</span>
+        </button>
+
+        <!-- Pin 2: Do Thi Minh -->
+        <button type="button" data-workshop="minh" class="map-spool-pin absolute top-[32%] left-[62%] -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 px-3.5 py-2 rounded-full bg-primary text-on-primary shadow-md border-2 border-surface-elevated font-label text-label-md transition-transform hover:scale-105 z-10">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">spool</span>
+          <span>Xưởng Đỗ Thị Minh</span>
+        </button>
+
+        <!-- Pin 3: HTX Ha Dong -->
+        <button type="button" data-workshop="htx" class="map-spool-pin absolute top-[62%] left-[58%] -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 px-3.5 py-2 rounded-full bg-primary text-on-primary shadow-md border-2 border-surface-elevated font-label text-label-md transition-transform hover:scale-105 z-10">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">spool</span>
+          <span>HTX Lụa Hà Đông</span>
+        </button>
+
+        <!-- Pin 4: Nguyen Van Tam -->
+        <button type="button" data-workshop="tam" class="map-spool-pin absolute top-[58%] left-[22%] -translate-x-1/2 -translate-y-1/2 flex items-center gap-2 px-3.5 py-2 rounded-full bg-primary text-on-primary shadow-md border-2 border-surface-elevated font-label text-label-md transition-transform hover:scale-105 z-10">
+          <span class="material-symbols-outlined text-base" aria-hidden="true">spool</span>
+          <span>Xưởng Nguyễn Văn Tám</span>
+        </button>
+
+        <!-- Active Floating Pearl-White Popup Card over Selected Pin -->
+        <div id="map-popup" class="absolute top-[16%] left-[33%] -translate-x-1/2 w-[320px] bg-surface-elevated rounded-2xl border border-soft-silk-sand shadow-[0_18px_40px_-12px_rgba(22,42,69,0.22)] overflow-hidden z-20">
+          <div class="relative h-36 bg-champagne-cream">
+            <img id="popup-img" src="https://lh3.googleusercontent.com/aida/ALJJyrCMaUc-l3MKaZOWf4YfCyUZM5RHytFPVP7Vtvbw4Ci2vr8Cxwr32KkFRg5_AHZcuuXJ13Apqz66022N7MRxHEt5Rox4XFD5rFwYjW8WIs_YaIaStJJu91mv0gvwu2dRR8JJnp8AMRG_SHJ7PNg21OnIVcxZb9h6m-8jeLwVlL5MVH_wgMDMhjOUhLfHOWA_i3Pp2gwdHV7fc0uFZ2KGwHboiYnEgGVWnMrB4qzW5kCEo3uY4iuIZs46Fm5xWtiBJgIOY3o" alt="Xưởng Lụa Nghệ Nhân Triệu Văn Mão" class="w-full h-full object-cover" data-stitch-original-src="f859e289cec8784c===../../images/workshop_artisan_portrait.jpg">
+            <span id="popup-status" class="absolute top-3 left-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-status-approved-bg text-status-approved font-label text-label-md shadow-sm">
+              <span aria-hidden="true">●</span>
+              <span>Đang mở cửa</span>
+            </span>
+          </div>
+          <div class="p-gutter-md flex flex-col gap-2">
+            <h2 id="popup-title" class="font-headline text-headline-sm text-primary">Xưởng Lụa Nghệ Nhân Triệu Văn Mão</h2>
+            <p id="popup-desc" class="font-body text-body-md text-on-surface-muted text-pretty">
+              Gia truyền bốn đời dệt Lụa Vân chữ Thọ và lụa hai da với 12 khung cửi gỗ truyền thống.
+            </p>
+            <div class="pt-2">
+              <a href="../workshop-profile/HoSoXuongNgheNhan.html" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-full bg-accent text-on-accent font-label text-label-lg hover:opacity-90 transition-opacity">
+                <span data-design-text-token="label-lg">Xem chi tiết xưởng →</span>
+              </a>
+            </div>
+          </div>
+        </div>
+
+        <!-- Leaflet Zoom Controls (Top Right) -->
+        <div class="absolute top-5 right-5 flex flex-col bg-surface-elevated rounded-xl border border-soft-silk-sand shadow-md overflow-hidden z-10">
+          <button type="button" aria-label="Phóng to bản đồ" class="w-10 h-10 flex items-center justify-center text-primary hover:bg-champagne-cream border-b border-soft-silk-sand font-title text-title-md">+</button>
+          <button type="button" aria-label="Thu nhỏ bản đồ" class="w-10 h-10 flex items-center justify-center text-primary hover:bg-champagne-cream font-title text-title-md">−</button>
+        </div>
+
+        <!-- Leaflet Attribution -->
+        <div class="absolute bottom-4 right-4 px-3.5 py-1.5 rounded-full bg-surface-elevated/95 border border-soft-silk-sand font-mono text-mono-sm text-on-surface-muted shadow-sm z-10">
+          Leaflet · OpenStreetMap · Làng lụa Vạn Phúc
+        </div>
+      </section>
+
+    </main>
+
+  </div>
+
+  <script data-stitch-original-script="f859e289cec8784c===../../images/workshop_artisan_portrait.jpg|||8575f2a5eb8bdf12===../../images/workshop_dyeing_courtyard.jpg|||42a70188daeb6acf===../../images/silk_macro_weave.jpg|||e77805ee9ef8a32e===../../images/silk_raw_dui.jpg">
+    (function () {
+      const workshops = {
+        mao: {
+          title: 'Xưởng Lụa Nghệ Nhân Triệu Văn Mão',
+          desc: 'Gia truyền bốn đời dệt Lụa Vân chữ Thọ và lụa hai da với 12 khung cửi gỗ truyền thống.',
+          img: 'https://lh3.googleusercontent.com/aida/ALJJyrCMaUc-l3MKaZOWf4YfCyUZM5RHytFPVP7Vtvbw4Ci2vr8Cxwr32KkFRg5_AHZcuuXJ13Apqz66022N7MRxHEt5Rox4XFD5rFwYjW8WIs_YaIaStJJu91mv0gvwu2dRR8JJnp8AMRG_SHJ7PNg21OnIVcxZb9h6m-8jeLwVlL5MVH_wgMDMhjOUhLfHOWA_i3Pp2gwdHV7fc0uFZ2KGwHboiYnEgGVWnMrB4qzW5kCEo3uY4iuIZs46Fm5xWtiBJgIOY3o',
+          status: 'Đang mở cửa',
+          open: true,
+          top: '16%',
+          left: '33%'
+        },
+        minh: {
+          title: 'Xưởng Dệt & Nhuộm Đỗ Thị Minh',
+          desc: '32 năm giữ bí quyết nhuộm chàm, củ nâu và vỏ cây tự nhiên trên nền gấm tơ tằm.',
+          img: 'https://lh3.googleusercontent.com/aida/ALJJyrB2t9S3b7lR3LuetuVKSiV3sXjGO3nPdAfnabKIYZKtYYs2gMCdwwGZZqqqjAMscwqUZZwbsdOkwzta5spR3ofDEBpNSKbQnv__PwMwaBuX7UBrG0UCH3RO2Hd4Ue1QzOQ0ZktoTkrsbesqguhjoARk-lX9fz9vGTUVVlQGYP6EbhU8IxOK_hZN1a4aWDnO7QJpG7WnX0T_Fe_rTQm7XckmUH24s-YicJqqxfwOxJDvqbhsi0lYGFzsvG25ukNyChaHg0gw',
+          status: 'Đang mở cửa',
+          open: true,
+          top: '10%',
+          left: '62%'
+        },
+        htx: {
+          title: 'Hợp tác xã Dệt Lụa Hà Đông',
+          desc: 'Tổ hợp 16 khung cửi phục vụ tham quan và đơn hàng sỉ B2B xuất khẩu.',
+          img: 'https://lh3.googleusercontent.com/aida/ALJJyrB9j0gteXXPt3LifM2B2uDmbYEGsmWyboRsggmtu1rpKm0A9wl76UlNjY_E2jUFwk5cXKBdNItS3rBigaxei5t95IhBN4MmE9_BoRaSXoYxoN9KdWh2fg0Z1xZKW6_uRcmvMTLpkyeaP1YENxKqlw_OtsHVJmPg3l-Nt_0UBe07AAxdbg5lDpKFXMwFMqfbhwgiszW8_C0hxUk1TyG3E_KFoZPGkF4c4vCCEvQzGzPhIrNaC2wzvnguJSO5',
+          status: 'Đang mở cửa',
+          open: true,
+          top: '30%',
+          left: '58%'
+        },
+        tam: {
+          title: 'Xưởng Đũi Nghệ nhân Nguyễn Văn Tám',
+          desc: 'Chuyên dệt đũi tơ tằm mộc và sợi tơ thô tự nhiên mang nét mộc mạc Bắc Bộ.',
+          img: 'https://lh3.googleusercontent.com/aida/ALJJyrC_k-dg8MOTtMmXmVePSs_p3XrwSKMzD73h0hFaA02Qfuvuk1p7VXsb3_2AkH-N40ehYXhGKvoxrKF6vcdm6uijF63E5pz4XcbQf9EWEQga1ORGpKosaL1AMybMry2wp_AR3uUig86lJbdOxOclN_ptTuQn3tuvVkcE46hsae4kfFdGB8bdRn58uTpQSy9POXHpXVq90vkVk-sqBoVmzuDM1O8fsiQ3RZ1TwGpNpXXKSKxw_hhdog',
+          status: 'Nghỉ trưa · Mở 14:00',
+          open: false,
+          top: '26%',
+          left: '24%'
+        }
+      };
+
+      const listItems = document.querySelectorAll('.workshop-item');
+      const mapPins = document.querySelectorAll('.map-spool-pin');
+      const popup = document.getElementById('map-popup');
+      const popupImg = document.getElementById('popup-img');
+      const popupTitle = document.getElementById('popup-title');
+      const popupDesc = document.getElementById('popup-desc');
+      const popupStatus = document.getElementById('popup-status');
+      const searchInput = document.getElementById('map-search');
+      const openToggle = document.getElementById('open-only-toggle');
+
+      function selectWorkshop(id) {
+        const w = workshops[id];
+        if (!w || !popup) return;
+        popupImg.src = w.img;
+        popupTitle.textContent = w.title;
+        popupDesc.textContent = w.desc;
+        popupStatus.querySelector('span:last-child').textContent = w.status;
+        popup.style.top = w.top;
+        popup.style.left = w.left;
+
+        listItems.forEach((item) => {
+          const active = item.getAttribute('data-workshop') === id;
+          item.classList.toggle('border-2', active);
+          item.classList.toggle('border-accent', active);
+          item.classList.toggle('border', !active);
+          item.classList.toggle('border-soft-silk-sand', !active);
+        });
+
+        mapPins.forEach((pin) => {
+          const active = pin.getAttribute('data-workshop') === id;
+          pin.classList.toggle('bg-accent', active);
+          pin.classList.toggle('text-on-accent', active);
+          pin.classList.toggle('bg-primary', !active);
+          pin.classList.toggle('text-on-primary', !active);
+        });
+      }
+
+      listItems.forEach((item) => {
+        item.addEventListener('click', () => selectWorkshop(item.getAttribute('data-workshop')));
+      });
+
+      mapPins.forEach((pin) => {
+        pin.addEventListener('click', () => selectWorkshop(pin.getAttribute('data-workshop')));
+      });
+
+      function filterWorkshops() {
+        const q = (searchInput && searchInput.value || '').trim().toLowerCase();
+        const onlyOpen = openToggle && openToggle.checked;
+        listItems.forEach((item) => {
+          const isOpen = item.getAttribute('data-open') === 'true';
+          const txt = item.textContent.toLowerCase();
+          const show = (!onlyOpen || isOpen) && (!q || txt.includes(q));
+          item.classList.toggle('hidden', !show);
+        });
+      }
+
+      if (searchInput) searchInput.addEventListener('input', filterWorkshops);
+      if (openToggle) openToggle.addEventListener('change', filterWorkshops);
+    })();
+  </script>
+
+
+</body></html>
