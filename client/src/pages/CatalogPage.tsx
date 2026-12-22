@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ProductCard } from '../components/ProductCard';
@@ -17,17 +17,47 @@ const PRICE_OPTIONS = [
   { value: 'over-800', label: 'Trên 800.000 ₫' },
 ];
 
+type SortBy = 'newest' | 'price-asc' | 'price-desc';
+
+function readCatalogFilters() {
+  const hashQuery = window.location.hash.split('?')[1] || '';
+  const params = new URLSearchParams(hashQuery);
+  const sort = params.get('sort');
+  const page = Number(params.get('page'));
+  return {
+    search: params.get('q') || '',
+    sortBy: (sort === 'price-asc' || sort === 'price-desc' ? sort : 'newest') as SortBy,
+    categories: params.getAll('category').filter((value) => CATEGORY_OPTIONS.some((option) => option.value === value)),
+    workshops: params.getAll('workshop'),
+    prices: params.getAll('price').filter((value) => PRICE_OPTIONS.some((option) => option.value === value)),
+    page: Number.isSafeInteger(page) && page > 0 ? page : 1,
+  };
+}
+
 export const CatalogPage: React.FC = () => {
   const { navigate, products, workshops } = useApp();
-  const [search, setSearch] = useState('');
-  const [sortBy, setSortBy] = useState<'newest' | 'price-asc' | 'price-desc'>('newest');
-  const [draftCategories, setDraftCategories] = useState<string[]>([]);
-  const [draftWorkshops, setDraftWorkshops] = useState<string[]>([]);
-  const [draftPrices, setDraftPrices] = useState<string[]>([]);
-  const [appliedCategories, setAppliedCategories] = useState<string[]>([]);
-  const [appliedWorkshops, setAppliedWorkshops] = useState<string[]>([]);
-  const [appliedPrices, setAppliedPrices] = useState<string[]>([]);
-  const [page, setPage] = useState(1);
+  const [initialFilters] = useState(readCatalogFilters);
+  const [search, setSearch] = useState(initialFilters.search);
+  const [sortBy, setSortBy] = useState<SortBy>(initialFilters.sortBy);
+  const [draftCategories, setDraftCategories] = useState<string[]>(initialFilters.categories);
+  const [draftWorkshops, setDraftWorkshops] = useState<string[]>(initialFilters.workshops);
+  const [draftPrices, setDraftPrices] = useState<string[]>(initialFilters.prices);
+  const [appliedCategories, setAppliedCategories] = useState<string[]>(initialFilters.categories);
+  const [appliedWorkshops, setAppliedWorkshops] = useState<string[]>(initialFilters.workshops);
+  const [appliedPrices, setAppliedPrices] = useState<string[]>(initialFilters.prices);
+  const [page, setPage] = useState(initialFilters.page);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (search) params.set('q', search);
+    if (sortBy !== 'newest') params.set('sort', sortBy);
+    appliedCategories.forEach((value) => params.append('category', value));
+    appliedWorkshops.forEach((value) => params.append('workshop', value));
+    appliedPrices.forEach((value) => params.append('price', value));
+    if (page > 1) params.set('page', String(page));
+    const hash = `#/san-pham${params.size ? `?${params}` : ''}`;
+    if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
+  }, [search, sortBy, appliedCategories, appliedWorkshops, appliedPrices, page]);
 
   const toggleItem = (list: string[], value: string, setter: (next: string[]) => void) => {
     setter(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
@@ -146,7 +176,7 @@ export const CatalogPage: React.FC = () => {
 
               <select
                 value={sortBy}
-                onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
+                onChange={(e) => { setSortBy(e.target.value as SortBy); setPage(1); }}
                 aria-label="Sắp xếp sản phẩm"
                 className="pl-4 pr-9 py-2.5 rounded-full border border-soft-silk-sand bg-surface-elevated font-label text-label-lg font-medium text-primary shadow-[0_6px_20px_-8px_var(--color-shadow-sand-12)] focus:border-primary"
               >

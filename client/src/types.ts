@@ -71,6 +71,7 @@ export interface Product {
   description: string;
   image: string;
   fallbackImage: string;
+  thumbUrl?: string;
   gallery: { url: string; fallback: string; alt: string }[];
   featured?: boolean;
   batchCodes: string[];
@@ -101,6 +102,7 @@ export interface Workshop {
   storyParagraphs: string[];
   avatar: string;
   avatarFallback: string;
+  thumbUrl?: string;
   coverImage: string;
   coverFallback: string;
   gallery: { url: string; fallback: string; caption: string }[];
@@ -128,6 +130,7 @@ export interface NewsArticle {
   content: string[];
   image: string;
   fallbackImage: string;
+  thumbUrl?: string;
   featured?: boolean;
   published: boolean;
 }

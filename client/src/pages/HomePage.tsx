@@ -3,6 +3,7 @@ import { MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LOCAL_IMAGES } from '../data/mockData';
 import { SilkImage } from '../components/SilkImage';
+import { thumbnailForImage } from '../lib/images';
 import { ProductCard } from '../components/ProductCard';
 import { WorkshopCard } from '../components/WorkshopCard';
 
@@ -383,8 +384,8 @@ export const HomePage: React.FC = () => {
             >
               <div className="aspect-[4/3] overflow-hidden bg-champagne-cream">
                 <SilkImage
-                  src={article.image}
-                  fallbackSrc={article.fallbackImage}
+                  src={article.thumbUrl || thumbnailForImage(article.image, article.fallbackImage)}
+                  fallbackSrc={thumbnailForImage(article.fallbackImage)}
                   alt={article.title}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                 />

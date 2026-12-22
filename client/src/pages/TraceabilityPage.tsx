@@ -24,9 +24,9 @@ export const TraceabilityPage: React.FC = () => {
   };
 
   return (
-    <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-gutter-xl py-section flex flex-col gap-gutter-xl">
-      <div className="bg-champagne-cream rounded-3xl border border-soft-silk-sand p-gutter-lg sm:p-gutter-xl flex flex-col lg:flex-row lg:items-end justify-between gap-6">
-        <div className="max-w-2xl flex flex-col gap-2">
+    <main className="flex-1 min-w-0 max-w-[1440px] w-full mx-auto px-4 sm:px-gutter-xl py-section flex flex-col gap-gutter-xl">
+      <div className="min-w-0 bg-champagne-cream rounded-3xl border border-soft-silk-sand p-gutter-lg sm:p-gutter-xl flex flex-col lg:flex-row lg:items-end justify-between gap-6">
+        <div className="min-w-0 max-w-2xl flex flex-col gap-2">
           <span className="self-start px-3.5 py-1 rounded-full bg-surface-elevated border border-soft-silk-sand font-label text-label-md font-medium text-primary">
             Truy xuất nguồn gốc công khai
           </span>
@@ -38,8 +38,8 @@ export const TraceabilityPage: React.FC = () => {
           </p>
         </div>
 
-        <form onSubmit={handleSearch} className="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
-          <div className="relative flex-1 sm:w-64">
+        <form onSubmit={handleSearch} className="w-full lg:w-auto min-w-0 flex flex-wrap sm:flex-nowrap items-center gap-2 lg:shrink-0">
+          <div className="relative min-w-0 flex-1 sm:w-64">
             <Search className="w-4 h-4 text-on-surface-muted absolute left-4 top-1/2 -translate-y-1/2" aria-hidden="true" />
             <input
               type="search"
@@ -83,7 +83,7 @@ export const TraceabilityPage: React.FC = () => {
       {activeBatch && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
           {/* Summary Card */}
-          <div className="lg:col-span-4 bg-surface-elevated rounded-2xl border border-soft-silk-sand p-gutter-lg shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)] flex flex-col gap-5">
+          <div className="min-w-0 lg:col-span-4 bg-surface-elevated rounded-2xl border border-soft-silk-sand p-gutter-lg shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)] flex flex-col gap-5">
             <div className="p-6 rounded-2xl bg-champagne-cream border border-soft-silk-sand flex flex-col items-center gap-3 text-center">
               <div className="w-24 h-24 rounded-2xl bg-surface-elevated border border-soft-silk-sand flex items-center justify-center text-primary">
                 <QrCode className="w-16 h-16" aria-hidden="true" />
@@ -97,7 +97,7 @@ export const TraceabilityPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="flex flex-col gap-3 font-body text-body-md">
+            <div className="min-w-0 flex flex-col gap-3 font-body text-body-md break-words">
               <div className="flex justify-between gap-3 pb-2 border-b border-soft-silk-sand">
                 <span className="text-on-surface-muted">Sản phẩm</span>
                 <button
@@ -142,7 +142,7 @@ export const TraceabilityPage: React.FC = () => {
           </div>
 
           {/* Provenance Timeline */}
-          <div className="lg:col-span-8 bg-surface-elevated rounded-2xl border border-soft-silk-sand p-gutter-lg sm:p-gutter-xl shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)] flex flex-col gap-6">
+          <div className="min-w-0 lg:col-span-8 bg-surface-elevated rounded-2xl border border-soft-silk-sand p-gutter-lg sm:p-gutter-xl shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)] flex flex-col gap-6 break-words">
             <div>
               <h2 className="font-headline text-headline-md font-semibold text-primary">
                 Nhật ký từng công đoạn sản xuất

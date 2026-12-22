@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BadgeCheck, Check, MapPin, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SilkImage } from '../components/SilkImage';
+import { thumbnailForImage } from '../lib/images';
 import type { Product } from '../types';
 
 function badgeStyle(variant: Product['badgeVariant']) {
@@ -227,8 +228,8 @@ export const WorkshopProfilePage: React.FC = () => {
                 >
                   <div className="aspect-[4/3] overflow-hidden bg-champagne-cream">
                     <SilkImage
-                      src={product.image}
-                      fallbackSrc={product.fallbackImage}
+                      src={product.thumbUrl || thumbnailForImage(product.image, product.fallbackImage)}
+                      fallbackSrc={thumbnailForImage(product.fallbackImage)}
                       alt={product.name}
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                     />

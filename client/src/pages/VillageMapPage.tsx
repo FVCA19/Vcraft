@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { MapPin, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SilkImage } from '../components/SilkImage';
+import { thumbnailForImage } from '../lib/images';
 
 export const VillageMapPage: React.FC = () => {
   const { route, navigate, workshops } = useApp();
@@ -28,8 +29,11 @@ export const VillageMapPage: React.FC = () => {
     });
   }, [workshops, search, openOnly]);
 
-  const selectedWorkshop =
-    workshops.find((w) => w.id === selectedId) || workshops[0];
+  const selectedWorkshop = filteredWorkshops.find((w) => w.id === selectedId) || filteredWorkshops[0];
+
+  useEffect(() => {
+    if (selectedWorkshop && selectedWorkshop.id !== selectedId) setSelectedId(selectedWorkshop.id);
+  }, [selectedWorkshop, selectedId]);
 
   return (
     <main className="flex-1 flex flex-col lg:flex-row min-h-[calc(100vh-4rem)]">
@@ -38,7 +42,7 @@ export const VillageMapPage: React.FC = () => {
         <div className="p-gutter-lg border-b border-soft-silk-sand flex flex-col gap-gutter-md">
           <div>
             <span className="font-display italic text-body-md text-on-accent-container">
-              Phố Lụa Hà Đông · 18 cơ sở
+              Phố Lụa Hà Đông · {filteredWorkshops.length} cơ sở
             </span>
             <h1 className="font-headline text-headline-md font-semibold text-primary mt-0.5">
               Bản đồ Làng lụa Vạn Phúc
@@ -95,8 +99,8 @@ export const VillageMapPage: React.FC = () => {
                   }`}
                 >
                   <SilkImage
-                    src={w.avatar}
-                    fallbackSrc={w.avatarFallback}
+                    src={w.thumbUrl || thumbnailForImage(w.avatar, w.avatarFallback)}
+                    fallbackSrc={thumbnailForImage(w.avatarFallback)}
                     alt={w.name}
                     className="w-16 h-16 rounded-xl object-cover shrink-0"
                   />
@@ -200,10 +204,8 @@ export const VillageMapPage: React.FC = () => {
           </svg>
 
           {/* Pins */}
-          {workshops.map((w) => {
-            const isActive = w.id === selectedWorkshop.id;
-            const visible = !openOnly || w.isOpen;
-            if (!visible) return null;
+          {filteredWorkshops.map((w) => {
+            const isActive = w.id === selectedWorkshop?.id;
             return (
               <button
                 key={w.id}
@@ -222,7 +224,7 @@ export const VillageMapPage: React.FC = () => {
         </div>
 
         {/* Floating Popup Card */}
-        <div
+        {selectedWorkshop && <div
           className="hidden sm:block absolute w-[320px] bg-surface-elevated rounded-2xl border border-soft-silk-sand shadow-[0_18px_40px_-12px_var(--color-shadow-primary-22)] overflow-hidden z-20 transition-all duration-300 -translate-x-1/2"
           style={{
             top: selectedWorkshop.mapPosition.popupTop,
@@ -231,8 +233,8 @@ export const VillageMapPage: React.FC = () => {
         >
           <div className="relative h-36 bg-champagne-cream">
             <SilkImage
-              src={selectedWorkshop.avatar}
-              fallbackSrc={selectedWorkshop.avatarFallback}
+              src={selectedWorkshop.thumbUrl || thumbnailForImage(selectedWorkshop.avatar, selectedWorkshop.avatarFallback)}
+              fallbackSrc={thumbnailForImage(selectedWorkshop.avatarFallback)}
               alt={selectedWorkshop.name}
               className="w-full h-full object-cover"
             />
@@ -264,13 +266,13 @@ export const VillageMapPage: React.FC = () => {
               </button>
             </div>
           </div>
-        </div>
+        </div>}
 
         {/* Mobile Popup Card pinned bottom */}
-        <div className="sm:hidden absolute bottom-4 left-4 right-4 bg-surface-elevated rounded-2xl border border-soft-silk-sand shadow-xl p-4 z-20 flex items-center gap-3">
+        {selectedWorkshop && <div className="sm:hidden absolute bottom-4 left-4 right-4 bg-surface-elevated rounded-2xl border border-soft-silk-sand shadow-xl p-4 z-20 flex items-center gap-3">
           <SilkImage
-            src={selectedWorkshop.avatar}
-            fallbackSrc={selectedWorkshop.avatarFallback}
+            src={selectedWorkshop.thumbUrl || thumbnailForImage(selectedWorkshop.avatar, selectedWorkshop.avatarFallback)}
+            fallbackSrc={thumbnailForImage(selectedWorkshop.avatarFallback)}
             alt={selectedWorkshop.name}
             className="w-16 h-16 rounded-xl object-cover shrink-0"
           />
@@ -289,7 +291,7 @@ export const VillageMapPage: React.FC = () => {
               Xem chi tiết xưởng →
             </button>
           </div>
-        </div>
+        </div>}
 
         {/* Zoom Controls */}
         <div className="absolute top-5 right-5 flex flex-col bg-surface-elevated rounded-xl border border-soft-silk-sand shadow-md overflow-hidden z-10">

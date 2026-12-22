@@ -3,6 +3,7 @@
  */
 import { INITIAL_PRODUCTS, INITIAL_WORKSHOPS } from './mockData';
 import type { ProductCategory } from '../types';
+import { thumbnailForImage } from '../lib/images';
 
 type Unit = 'MET' | 'CHIEC' | 'BO';
 interface CategoryRef { id: number; slug: string; name: string }
@@ -28,7 +29,7 @@ const CATEGORY_DATA: Record<ProductCategory, CategoryDto> = {
 };
 
 const workshopRefs = new Map(INITIAL_WORKSHOPS.map((ws, index) => [ws.id, {
-  id: index + 1, slug: ws.id, name: ws.name, thumbUrl: ws.avatar || null,
+  id: index + 1, slug: ws.id, name: ws.name, thumbUrl: ws.thumbUrl || thumbnailForImage(ws.avatar, ws.avatarFallback),
 }] as const));
 
 export const mockApi = {
@@ -36,7 +37,7 @@ export const mockApi = {
   workshops: (page = 1, limit = 20): Page<WorkshopCardDto> => {
     const data = INITIAL_WORKSHOPS.map((ws) => ({
       slug: ws.id, name: ws.name, tagline: ws.summary, address: ws.address,
-      thumbUrl: ws.avatar || null, isOpenForVisit: ws.isOpen,
+      thumbUrl: ws.thumbUrl || thumbnailForImage(ws.avatar, ws.avatarFallback), isOpenForVisit: ws.isOpen,
       categories: [...new Map(INITIAL_PRODUCTS.filter((p) => p.workshopId === ws.id)
         .map((p) => [p.category, CATEGORY_DATA[p.category]])).values()],
     }));
@@ -46,7 +47,7 @@ export const mockApi = {
     const data = INITIAL_PRODUCTS.map((p, index) => ({
       id: index + 1, slug: p.id, name: p.name, price: p.price,
       unit: CATEGORY_DATA[p.category].defaultUnit, isUnique: false,
-      thumbUrl: p.image || null,
+      thumbUrl: p.thumbUrl || thumbnailForImage(p.image, p.fallbackImage),
       workshop: workshopRefs.get(p.workshopId) || { id: 0, slug: p.workshopId, name: p.workshopName, thumbUrl: null },
       category: CATEGORY_DATA[p.category],
     }));
