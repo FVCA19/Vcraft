@@ -40,11 +40,14 @@ export async function updateMe(userId, input) {
 /**
  * Đổi mật khẩu rồi đăng xuất mọi thiết bị khác, phòng khi mật khẩu cũ đã bị lộ.
  * Phiên đang dùng được giữ lại để người dùng không bị đăng xuất.
+ * Đổi xong thì tắt `mustChangePassword`: nghệ nhân dùng mật khẩu tạm do Admin cấp từ đây mới dùng được
+ * các chức năng khác.
  * @param {number} userId Người đang đăng nhập.
  * @param {{ currentPassword: string, newPassword: string }} input
  * @param {string} currentSid Mã phiên hiện tại (không xóa).
  * @returns {Promise<void>}
- * @throws {AppError} VALIDATION_FAILED (400) khi mật khẩu hiện tại không đúng.
+ * @throws {AppError} VALIDATION_FAILED (400) khi mật khẩu hiện tại không đúng,
+ *   hoặc mật khẩu mới trùng mật khẩu hiện tại.
  */
 export async function changePassword(userId, { currentPassword, newPassword }, currentSid) {
   const user = await prisma.user.findUnique({
@@ -56,10 +59,16 @@ export async function changePassword(userId, { currentPassword, newPassword }, c
       details: [{ field: 'currentPassword', message: 'Mật khẩu hiện tại không đúng' }],
     });
   }
+  // Không cho giữ nguyên mật khẩu: mật khẩu tạm đã được ghi ra giấy, người khác có thể đã thấy
+  if (currentPassword === newPassword) {
+    throw new AppError('VALIDATION_FAILED', 400, 'Dữ liệu không hợp lệ', {
+      details: [{ field: 'newPassword', message: 'Mật khẩu mới phải khác mật khẩu hiện tại' }],
+    });
+  }
 
   await prisma.user.update({
     where: { id: userId },
-    data: { passwordHash: await hashPassword(newPassword) },
+    data: { passwordHash: await hashPassword(newPassword), mustChangePassword: false },
   });
   await destroyUserSessions(userId, currentSid);
 }

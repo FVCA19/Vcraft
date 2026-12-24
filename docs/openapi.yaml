@@ -90,11 +90,10 @@ components:
                 - UNAUTHENTICATED
                 - INVALID_CREDENTIALS
                 - FORBIDDEN
-                - ACCOUNT_PENDING
+                - PASSWORD_CHANGE_REQUIRED
                 - ACCOUNT_LOCKED
                 - NOT_FOUND
                 - EMAIL_TAKEN
-                - APPLICATION_ALREADY_PENDING
                 - IMAGE_TOO_LARGE
                 - IMAGE_TYPE_NOT_ALLOWED
                 - IMAGE_IN_USE
@@ -140,7 +139,7 @@ components:
       enum: [ADMIN, ARTISAN, BUYER]
     UserStatus:
       type: string
-      enum: [PENDING, ACTIVE, REJECTED, LOCKED]
+      enum: [ACTIVE, LOCKED]
     WorkshopRef:
       type: object
       required: [id, slug, name]
@@ -151,7 +150,7 @@ components:
         thumbUrl: { type: string, nullable: true }
     User:
       type: object
-      required: [id, email, fullName, role, status]
+      required: [id, email, fullName, role, status, mustChangePassword]
       properties:
         id: { type: integer }
         email: { type: string, format: email }
@@ -159,20 +158,24 @@ components:
         phone: { type: string, nullable: true }
         role: { $ref: '#/components/schemas/Role' }
         status: { $ref: '#/components/schemas/UserStatus' }
+        mustChangePassword:
+          type: boolean
+          description: true khi đang dùng mật khẩu tạm do Admin cấp; frontend chuyển tới trang đổi mật khẩu
         avatarUrl: { type: string, nullable: true }
         workshop:
           allOf: [{ $ref: '#/components/schemas/WorkshopRef' }]
           nullable: true
-          description: Chỉ có với nghệ nhân đã được duyệt
+          description: Chỉ có với nghệ nhân
     RegisterInput:
       type: object
-      required: [email, password, fullName, role]
+      description: Chỉ tạo tài khoản khách (BUYER). Nghệ nhân do Admin cấp qua POST /admin/artisans.
+      required: [email, password, fullName]
       properties:
         email: { type: string, format: email }
         password: { type: string, minLength: 8, description: Có cả chữ và số }
         fullName: { type: string, minLength: 2, maxLength: 120 }
         phone: { type: string, pattern: '^0\d{9}$' }
-        role: { type: string, enum: [BUYER, ARTISAN] }
+        role: { type: string, enum: [BUYER], description: Không bắt buộc; nếu gửi thì chỉ nhận BUYER }
     LoginInput:
       type: object
       required: [email, password]
@@ -190,38 +193,33 @@ components:
       required: [currentPassword, newPassword]
       properties:
         currentPassword: { type: string }
-        newPassword: { type: string, minLength: 8 }
-    ApplicationStatus:
-      type: string
-      enum: [PENDING, APPROVED, REJECTED]
-    ApplicationInput:
+        newPassword: { type: string, minLength: 8, description: 'Có cả chữ và số, khác mật khẩu hiện tại' }
+    ArtisanCreate:
       type: object
-      required: [householdName, address, evidenceImageId]
+      description: Admin cấp tài khoản nghệ nhân sau khi kiểm tra giấy tờ ngoài đời
+      required: [email, fullName, workshopName, address]
       properties:
-        householdName: { type: string, maxLength: 150 }
+        email: { type: string, format: email }
+        fullName: { type: string, minLength: 2, maxLength: 120 }
+        phone: { type: string, pattern: '^0\d{9}$' }
+        workshopName: { type: string, minLength: 2, maxLength: 150, example: Xưởng lụa Nguyễn Gia }
         address: { type: string, maxLength: 255 }
-        evidenceImageId: { type: integer }
-        note: { type: string, maxLength: 2000 }
-    Application:
+        categoryIds: { type: array, items: { type: integer } }
+        lat: { type: number, minimum: -90, maximum: 90, description: Thiếu thì đặt tạm ở trung tâm làng }
+        lng: { type: number, minimum: -180, maximum: 180 }
+    ArtisanCreated:
       type: object
       properties:
-        id: { type: integer }
-        householdName: { type: string }
-        address: { type: string }
-        evidenceImage: { $ref: '#/components/schemas/Image' }
-        note: { type: string, nullable: true }
-        status: { $ref: '#/components/schemas/ApplicationStatus' }
-        rejectReason: { type: string, nullable: true }
-        reviewedAt: { type: string, format: date-time, nullable: true }
-        createdAt: { type: string, format: date-time }
-        user:
-          description: Chỉ có trong endpoint Admin
-          type: object
-          properties:
-            id: { type: integer }
-            fullName: { type: string }
-            email: { type: string }
-            phone: { type: string, nullable: true }
+        user: { $ref: '#/components/schemas/User' }
+        workshop: { $ref: '#/components/schemas/WorkshopRef' }
+        temporaryPassword:
+          type: string
+          example: k7Qm-4xTp-9wRb
+          description: Chỉ trả về một lần; CSDL chỉ lưu bản băm
+    TemporaryPassword:
+      type: object
+      properties:
+        temporaryPassword: { type: string, example: k7Qm-4xTp-9wRb }
 
     # ---------- Danh mục, xưởng ----------
     Category:
@@ -696,7 +694,7 @@ components:
         id: { type: integer }
         type:
           type: string
-          enum: [QUOTE_NEW, BID_RECEIVED, BID_ACCEPTED, BID_REJECTED, QUOTE_CANCELLED, QUOTE_DELIVERED, ACCOUNT_APPROVED, ACCOUNT_REJECTED]
+          enum: [QUOTE_NEW, BID_RECEIVED, BID_ACCEPTED, BID_REJECTED, QUOTE_CANCELLED, QUOTE_DELIVERED]
         title: { type: string }
         link: { type: string, nullable: true, example: /bao-gia/BG-2026-0042 }
         readAt: { type: string, format: date-time, nullable: true }
@@ -714,7 +712,10 @@ components:
       type: object
       properties:
         workshops: { type: integer }
-        pendingApplications: { type: integer }
+        usersByRole:
+          type: object
+          description: 'Số tài khoản theo vai trò, ví dụ { "ARTISAN": 12, "BUYER": 40 }'
+          additionalProperties: { type: integer }
         products: { type: integer }
         quotesByStatus:
           type: object
@@ -734,7 +735,7 @@ components:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
     Forbidden:
-      description: FORBIDDEN, ACCOUNT_PENDING hoặc ACCOUNT_LOCKED
+      description: FORBIDDEN, PASSWORD_CHANGE_REQUIRED hoặc ACCOUNT_LOCKED
       content:
         application/json:
           schema: { $ref: '#/components/schemas/ErrorBody' }
@@ -796,14 +797,6 @@ components:
             type: object
             properties:
               data: { $ref: '#/components/schemas/NewsDetail' }
-    ApplicationRes:
-      description: Hồ sơ nghệ nhân
-      content:
-        application/json:
-          schema:
-            type: object
-            properties:
-              data: { $ref: '#/components/schemas/Application' }
 
 security: []
 
@@ -812,7 +805,7 @@ paths:
   /auth/register:
     post:
       tags: [Auth]
-      summary: Đăng ký (BUYER ACTIVE ngay, ARTISAN ở PENDING), tạo phiên
+      summary: Đăng ký tài khoản khách (BUYER, ACTIVE ngay), tạo phiên
       requestBody:
         required: true
         content:
@@ -868,7 +861,7 @@ paths:
   /me/password:
     post:
       tags: [Auth]
-      summary: Đổi mật khẩu; xóa mọi phiên khác
+      summary: Đổi mật khẩu; tắt mustChangePassword; xóa mọi phiên khác
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -879,30 +872,6 @@ paths:
         '204': { $ref: '#/components/responses/NoContent' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
-  /artisan/application:
-    get:
-      tags: [Auth]
-      summary: Hồ sơ nghệ nhân gần nhất (mọi trạng thái tài khoản)
-      security: [{ session: [] }]
-      responses:
-        '200': { $ref: '#/components/responses/ApplicationRes' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404': { $ref: '#/components/responses/NotFound' }
-    post:
-      tags: [Auth]
-      summary: Nộp hoặc nộp lại hồ sơ (tài khoản PENDING hoặc REJECTED)
-      security: [{ session: [] }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema: { $ref: '#/components/schemas/ApplicationInput' }
-      responses:
-        '201': { $ref: '#/components/responses/ApplicationRes' }
-        '400': { $ref: '#/components/responses/ValidationFailed' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '409': { $ref: '#/components/responses/Conflict' }
-
   # ================= IMAGES =================
   /images:
     post:
@@ -1790,66 +1759,27 @@ paths:
                 properties:
                   data: { $ref: '#/components/schemas/Stats' }
         '403': { $ref: '#/components/responses/Forbidden' }
-  /admin/applications:
-    get:
+  /admin/artisans:
+    post:
       tags: [Admin]
-      summary: Hồ sơ nghệ nhân
+      summary: Cấp tài khoản nghệ nhân; tạo user ARTISAN (mustChangePassword) và xưởng trong một transaction
       security: [{ session: [] }]
-      parameters:
-        - { name: status, in: query, schema: { $ref: '#/components/schemas/ApplicationStatus' } }
-        - $ref: '#/components/parameters/Page'
-        - $ref: '#/components/parameters/Limit'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ArtisanCreate' }
       responses:
-        '200':
-          description: Danh sách
+        '201':
+          description: Tài khoản, xưởng và mật khẩu tạm (chỉ trả một lần)
           content:
             application/json:
               schema:
                 type: object
                 properties:
-                  data:
-                    type: array
-                    items: { $ref: '#/components/schemas/Application' }
-                  meta: { $ref: '#/components/schemas/Meta' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-  /admin/applications/{id}:
-    get:
-      tags: [Admin]
-      summary: Chi tiết hồ sơ
-      security: [{ session: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      responses:
-        '200': { $ref: '#/components/responses/ApplicationRes' }
-        '404': { $ref: '#/components/responses/NotFound' }
-  /admin/applications/{id}/approve:
-    post:
-      tags: [Admin]
-      summary: Duyệt; user ACTIVE, tạo xưởng, gửi thông báo (một transaction)
-      security: [{ session: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      responses:
-        '200': { $ref: '#/components/responses/ApplicationRes' }
-        '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/Conflict' }
-  /admin/applications/{id}/reject:
-    post:
-      tags: [Admin]
-      summary: Từ chối, bắt buộc lý do
-      security: [{ session: [] }]
-      parameters: [{ $ref: '#/components/parameters/Id' }]
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: object
-              required: [reason]
-              properties:
-                reason: { type: string, minLength: 5, maxLength: 500 }
-      responses:
-        '200': { $ref: '#/components/responses/ApplicationRes' }
+                  data: { $ref: '#/components/schemas/ArtisanCreated' }
         '400': { $ref: '#/components/responses/ValidationFailed' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '403': { $ref: '#/components/responses/Forbidden' }
         '409': { $ref: '#/components/responses/Conflict' }
   /admin/users:
     get:
@@ -1901,6 +1831,23 @@ paths:
                   data: { $ref: '#/components/schemas/AdminUser' }
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
+  /admin/users/{id}/reset-password:
+    post:
+      tags: [Admin]
+      summary: Cấp lại mật khẩu tạm; bật mustChangePassword, xóa mọi phiên của người đó. Không áp dụng cho Admin (404)
+      security: [{ session: [] }]
+      parameters: [{ $ref: '#/components/parameters/Id' }]
+      responses:
+        '200':
+          description: Mật khẩu tạm mới (chỉ trả một lần)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TemporaryPassword' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
   /admin/quotes:
     get:
       tags: [Admin]

@@ -11,7 +11,6 @@ const router = Router();
 router.use(requireAuth);
 
 // POST /api/images — Đăng nhập — Upload 1–10 ảnh; backend sinh 3 biến thể WebP, trả về id và URL từng biến thể
-// Nghệ nhân PENDING cũng gọi được, để tải ảnh giấy xác nhận khi nộp hồ sơ
 router.post('/', uploadImages('files'), controller.upload);
 
 // DELETE /api/images/:id — Người upload — Xóa ảnh chưa gắn vào đâu; đang dùng thì IMAGE_IN_USE
