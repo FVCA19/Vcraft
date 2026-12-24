@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { BadgeCheck, Check, Newspaper } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { LOCAL_IMAGES } from '../data/mockData';
+import { CreateArtisanAccount } from '../components/CreateArtisanAccount';
 
 export const AdminPortalPage: React.FC = () => {
   const {
@@ -15,7 +16,7 @@ export const AdminPortalPage: React.FC = () => {
     toggleNewsPublish,
   } = useApp();
 
-  const [tab, setTab] = useState<'workshops' | 'news'>('workshops');
+  const [tab, setTab] = useState<'workshops' | 'news' | 'accounts'>('workshops');
   const [title, setTitle] = useState('');
   const [excerpt, setExcerpt] = useState('');
   const [location, setLocation] = useState('Phố Lụa Vạn Phúc');
@@ -76,6 +77,7 @@ export const AdminPortalPage: React.FC = () => {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setTab('accounts')} className={`px-5 py-2.5 rounded-full font-label text-label-md font-medium ${tab === 'accounts' ? 'bg-primary text-on-primary' : 'bg-surface-elevated border border-soft-silk-sand text-primary'}`}>Cấp tài khoản nghệ nhân</button>
         <button
           type="button"
           onClick={() => setTab('workshops')}
@@ -100,7 +102,7 @@ export const AdminPortalPage: React.FC = () => {
         </button>
       </div>
 
-      {tab === 'workshops' ? (
+      {tab === 'accounts' ? <CreateArtisanAccount /> : tab === 'workshops' ? (
         <div className="flex flex-col gap-4">
           {workshops.map((w) => (
             <div

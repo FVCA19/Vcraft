@@ -5,13 +5,14 @@ export interface ApiUser {
   role: 'BUYER' | 'ARTISAN' | 'ADMIN';
   status: string;
   workshop: { id: number; slug: string; name: string } | null;
+  mustChangePassword: boolean;
 }
 
 interface ApiEnvelope<T> { data: T }
-interface ApiErrorBody { error?: { code?: string; message?: string } }
+interface ApiErrorBody { error?: { code?: string; message?: string; details?: { field: string; message: string }[] } }
 
 export class ApiError extends Error {
-  constructor(message: string, public status: number, public code?: string) {
+  constructor(message: string, public status: number, public code?: string, public details?: { field: string; message: string }[]) {
     super(message);
     this.name = 'ApiError';
   }
@@ -29,11 +30,14 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
   }
   if (response.status === 401 && path !== '/api/auth/login') {
     window.dispatchEvent(new Event('vcraft:unauthorized'));
-    window.location.hash = '#/dang-nhap';
+    window.dispatchEvent(new Event('vcraft:login-required'));
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({})) as ApiErrorBody;
-    throw new ApiError(body.error?.message || `Máy chủ báo lỗi ${response.status}`, response.status, body.error?.code);
+    if (response.status === 403 && body.error?.code === 'PASSWORD_CHANGE_REQUIRED') {
+      window.dispatchEvent(new Event('vcraft:password-change-required'));
+    }
+    throw new ApiError(body.error?.message || `Máy chủ báo lỗi ${response.status}`, response.status, body.error?.code, body.error?.details);
   }
   if (response.status === 204) return undefined as T;
   const body = await response.json() as ApiEnvelope<T>;
@@ -60,4 +64,21 @@ export const authApi = {
   }),
   me: () => apiRequest<ApiUser>('/api/auth/me'),
   logout: () => apiRequest<void>('/api/auth/logout', { method: 'POST' }),
+};
+
+export const meApi = {
+  changePassword: (currentPassword: string, newPassword: string) => apiRequest<void>('/api/me/password', {
+    method: 'POST', body: JSON.stringify({ currentPassword, newPassword }),
+  }),
+};
+
+export interface ArtisanCreated {
+  user: ApiUser;
+  workshop: { id: number; slug: string; name: string };
+  temporaryPassword: string;
+}
+
+export const adminApi = {
+  createArtisan: (input: { email: string; fullName: string; phone?: string; workshopName: string; address: string }) =>
+    apiRequest<ArtisanCreated>('/api/admin/artisans', { method: 'POST', body: JSON.stringify(input) }),
 };

@@ -37,7 +37,7 @@ export const LoginPage: React.FC = () => {
       const profile = await authApi.login(email, password);
       setAuthenticatedUser(profile);
       showToast('Đăng nhập thành công.');
-      navigate(HOME_BY_ROLE[profile.role]);
+      navigate(profile.mustChangePassword ? '/doi-mat-khau' : HOME_BY_ROLE[profile.role]);
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : 'Đăng nhập thất bại.');
     } finally {

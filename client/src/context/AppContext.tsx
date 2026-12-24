@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi, type ApiUser } from '../lib/api';
 import { notificationsApi } from '../lib/notificationsApi';
 import type {
@@ -43,10 +44,8 @@ function readJson<T>(key: string, fallback: T): T {
   }
 }
 
-function parseHashToRoute(): RouteState {
-  const hash = window.location.hash.replace(/^#/, '') || '/';
-  const [pathPart, queryPart] = hash.split('?');
-  const params = new URLSearchParams(queryPart || '');
+function parseLocationToRoute(pathPart: string, search: string): RouteState {
+  const params = new URLSearchParams(search);
   const validPaths: RoutePath[] = [
     '/',
     '/san-pham',
@@ -57,6 +56,7 @@ function parseHashToRoute(): RouteState {
     '/tin-tuc/chi-tiet',
     '/dang-ky',
     '/dang-nhap',
+    '/doi-mat-khau',
     '/truy-xuat',
     '/buyer/bao-gia',
     '/buyer/bao-gia/chi-tiet',
@@ -65,19 +65,32 @@ function parseHashToRoute(): RouteState {
     '/thong-bao',
   ];
   const oldLoginPaths = ['/chon-vai-tro', '/dang-nhap/buyer', '/dang-nhap/artisan', '/dang-nhap/admin'];
+  const dynamic = [
+    { pattern: /^\/san-pham\/([^/]+)$/, path: '/san-pham/chi-tiet', key: 'productId' },
+    { pattern: /^\/xuong\/([^/]+)$/, path: '/xuong-lua', key: 'workshopId' },
+    { pattern: /^\/lo\/([^/]+)$/, path: '/truy-xuat', key: 'batchCode' },
+    { pattern: /^\/bao-gia\/([^/]+)$/, path: '/buyer/bao-gia/chi-tiet', key: 'quoteCode' },
+    { pattern: /^\/tin-tuc\/([^/]+)$/, path: '/tin-tuc/chi-tiet', key: 'newsId' },
+  ] as const;
+  const matched = dynamic.find(({ pattern }) => pattern.test(pathPart));
   const path = oldLoginPaths.includes(pathPart) ? '/dang-nhap'
-    : validPaths.includes(pathPart as RoutePath) ? (pathPart as RoutePath) : '/';
+    : matched?.path ?? (validPaths.includes(pathPart as RoutePath) ? (pathPart as RoutePath) : '/');
   return {
     path,
-    productId: params.get('product') || undefined,
-    workshopId: params.get('workshop') || undefined,
-    batchCode: params.get('batch') || undefined,
-    newsId: params.get('article') || undefined,
-    quoteCode: params.get('quote') || undefined,
+    productId: matched?.key === 'productId' ? decodeURIComponent(pathPart.split('/')[2]) : params.get('product') || undefined,
+    workshopId: matched?.key === 'workshopId' ? decodeURIComponent(pathPart.split('/')[2]) : params.get('workshop') || undefined,
+    batchCode: matched?.key === 'batchCode' ? decodeURIComponent(pathPart.split('/')[2]) : params.get('batch') || undefined,
+    newsId: matched?.key === 'newsId' ? decodeURIComponent(pathPart.split('/')[2]) : params.get('article') || undefined,
+    quoteCode: matched?.key === 'quoteCode' ? decodeURIComponent(pathPart.split('/')[2]) : params.get('quote') || undefined,
   };
 }
 
-function routeToHash(route: RouteState): string {
+function routeToUrl(route: RouteState): string {
+  if (route.path === '/san-pham/chi-tiet' && route.productId) return `/san-pham/${encodeURIComponent(route.productId)}`;
+  if (route.path === '/xuong-lua' && route.workshopId) return `/xuong/${encodeURIComponent(route.workshopId)}`;
+  if (route.path === '/truy-xuat' && route.batchCode) return `/lo/${encodeURIComponent(route.batchCode)}`;
+  if (route.path === '/buyer/bao-gia/chi-tiet' && route.quoteCode) return `/bao-gia/${encodeURIComponent(route.quoteCode)}`;
+  if (route.path === '/tin-tuc/chi-tiet' && route.newsId) return `/tin-tuc/${encodeURIComponent(route.newsId)}`;
   const params = new URLSearchParams();
   if (route.productId) params.set('product', route.productId);
   if (route.workshopId) params.set('workshop', route.workshopId);
@@ -85,7 +98,7 @@ function routeToHash(route: RouteState): string {
   if (route.newsId) params.set('article', route.newsId);
   if (route.quoteCode) params.set('quote', route.quoteCode);
   const qs = params.toString();
-  return `#${route.path}${qs ? `?${qs}` : ''}`;
+  return `${route.path}${qs ? `?${qs}` : ''}`;
 }
 
 interface AppContextValue {
@@ -121,7 +134,9 @@ interface AppContextValue {
 const AppContext = createContext<AppContextValue | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [route, setRoute] = useState<RouteState>(() => parseHashToRoute());
+  const location = useLocation();
+  const routerNavigate = useNavigate();
+  const route = parseLocationToRoute(location.pathname, location.search);
   const [user, setUser] = useState<AuthUser | null>(() => readJson<AuthUser | null>(STORAGE_KEYS.user, null));
   const [workshops, setWorkshops] = useState<Workshop[]>(() =>
     readJson<Workshop[]>(STORAGE_KEYS.workshops, INITIAL_WORKSHOPS)
@@ -178,24 +193,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   useEffect(() => {
     const onUnauthorized = () => setUser(null);
+    const onLoginRequired = () => routerNavigate('/dang-nhap');
+    const onPasswordChangeRequired = () => routerNavigate('/doi-mat-khau');
     window.addEventListener('vcraft:unauthorized', onUnauthorized);
-    return () => window.removeEventListener('vcraft:unauthorized', onUnauthorized);
-  }, []);
+    window.addEventListener('vcraft:login-required', onLoginRequired);
+    window.addEventListener('vcraft:password-change-required', onPasswordChangeRequired);
+    return () => {
+      window.removeEventListener('vcraft:unauthorized', onUnauthorized);
+      window.removeEventListener('vcraft:login-required', onLoginRequired);
+      window.removeEventListener('vcraft:password-change-required', onPasswordChangeRequired);
+    };
+  }, [routerNavigate]);
 
   useEffect(() => {
     if (!user) return;
-    void authApi.me().then(setAuthenticatedUser).catch(() => setUser(null));
+    void authApi.me().then((profile) => {
+      setAuthenticatedUser(profile);
+      if (profile.mustChangePassword) routerNavigate('/doi-mat-khau', { replace: true });
+    }).catch(() => setUser(null));
   // Validate a stored session once when the app starts.
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    const onHashChange = () => {
-      setRoute(parseHashToRoute());
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    };
-    window.addEventListener('hashchange', onHashChange);
-    return () => window.removeEventListener('hashchange', onHashChange);
   }, []);
 
   useEffect(() => {
@@ -249,13 +266,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const navigate = useCallback((next: RouteState | RoutePath) => {
     const target: RouteState = typeof next === 'string' ? { path: next } : next;
-    const hash = routeToHash(target);
-    if (window.location.hash !== hash) {
-      window.location.hash = hash;
-    }
-    setRoute(target);
+    routerNavigate(routeToUrl(target));
     window.scrollTo({ top: 0 });
-  }, []);
+  }, [routerNavigate]);
 
   const setAuthenticatedUser = useCallback((profile: ApiUser) => {
     const role = profile.role.toLowerCase() as UserRole;
@@ -264,7 +277,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const initials = parts.slice(-2).map((part) => part[0]).join('').toUpperCase();
     setUser({ role, name, email: profile.email, initials,
       label: role === 'buyer' ? 'Đơn sỉ' : role === 'artisan' ? 'Nghệ nhân' : 'Quản trị',
-      workshopId: profile.workshop?.slug });
+      workshopId: profile.workshop?.slug, mustChangePassword: profile.mustChangePassword });
   }, []);
 
   const logout = useCallback(async () => {

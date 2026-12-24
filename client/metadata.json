@@ -1,6 +1,0 @@
-{
-  "name": "vCraft — Làng lụa Vạn Phúc",
-  "description": "Không gian triển lãm số và nền tảng kết nối thu mua sỉ trực tiếp đến các xưởng nghệ nhân Làng lụa Vạn Phúc, Hà Đông, Hà Nội.",
-  "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
-}

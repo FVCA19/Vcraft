@@ -1,4 +1,5 @@
 import React from 'react';
+import { BrowserRouter, Navigate } from 'react-router-dom';
 import { AppProvider, useApp } from './context/AppContext';
 import { Footer, Header, ToastBanner } from './components/Layout';
 import { HomePage } from './pages/HomePage';
@@ -16,20 +17,25 @@ import { QuoteDetailPage } from './pages/QuoteDetailPage';
 import { ArtisanPortalPage } from './pages/ArtisanPortalPage';
 import { AdminPortalPage } from './pages/AdminPortalPage';
 import { NotificationsPage } from './pages/NotificationsPage';
+import { ChangePasswordPage } from './pages/ChangePasswordPage';
 
 const AUTH_ROUTES = new Set([
   '/dang-ky',
   '/dang-nhap',
+  '/doi-mat-khau',
 ]);
 
 const AppRouter: React.FC = () => {
-  const { route } = useApp();
+  const { route, user } = useApp();
+
+  if (user?.mustChangePassword && route.path !== '/doi-mat-khau') return <Navigate to="/doi-mat-khau" replace />;
 
   if (AUTH_ROUTES.has(route.path)) {
     return (
       <>
         {route.path === '/dang-ky' && <RegisterBuyerPage />}
         {route.path === '/dang-nhap' && <LoginPage />}
+        {route.path === '/doi-mat-khau' && <ChangePasswordPage />}
         <ToastBanner />
       </>
     );
@@ -61,8 +67,10 @@ const AppRouter: React.FC = () => {
 
 export default function App() {
   return (
-    <AppProvider>
-      <AppRouter />
-    </AppProvider>
+    <BrowserRouter>
+      <AppProvider>
+        <AppRouter />
+      </AppProvider>
+    </BrowserRouter>
   );
 }

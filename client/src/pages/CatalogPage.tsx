@@ -20,8 +20,7 @@ const PRICE_OPTIONS = [
 type SortBy = 'newest' | 'price-asc' | 'price-desc';
 
 function readCatalogFilters() {
-  const hashQuery = window.location.hash.split('?')[1] || '';
-  const params = new URLSearchParams(hashQuery);
+  const params = new URLSearchParams(window.location.search);
   const sort = params.get('sort');
   const page = Number(params.get('page'));
   return {
@@ -55,8 +54,8 @@ export const CatalogPage: React.FC = () => {
     appliedWorkshops.forEach((value) => params.append('workshop', value));
     appliedPrices.forEach((value) => params.append('price', value));
     if (page > 1) params.set('page', String(page));
-    const hash = `#/san-pham${params.size ? `?${params}` : ''}`;
-    if (window.location.hash !== hash) window.history.replaceState(null, '', hash);
+    const url = `/san-pham${params.size ? `?${params}` : ''}`;
+    if (window.location.pathname + window.location.search !== url) window.history.replaceState(null, '', url);
   }, [search, sortBy, appliedCategories, appliedWorkshops, appliedPrices, page]);
 
   const toggleItem = (list: string[], value: string, setter: (next: string[]) => void) => {

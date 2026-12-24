@@ -138,3 +138,8 @@
     scroll-behavior: auto !important;
   }
 }
+@media print {
+  body:has(#artisan-credentials-print) * { visibility: hidden !important; }
+  #artisan-credentials-print, #artisan-credentials-print * { visibility: visible !important; }
+  #artisan-credentials-print { position: absolute; top: 0; left: 0; width: 100%; color: #111; background: white; }
+}
