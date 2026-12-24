@@ -27,6 +27,7 @@ const env = process.env.NODE_ENV || 'development';
 export const config = {
   env,
   isProduction: env === 'production',
+  baseUrl: process.env.BASE_URL?.trim() || '',
   port: Number(process.env.PORT) || 3000,
   databaseUrl: required('DATABASE_URL'),
   sessionSecret: required('SESSION_SECRET'),
