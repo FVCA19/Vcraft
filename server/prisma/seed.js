@@ -42,13 +42,13 @@ try {
   await prisma.$transaction(async tx => {
     if (append) return addDemoBatches(tx, photos);
     // Không dùng CASCADE để tránh vô tình xóa bảng ngoài dự án.
-    await tx.$executeRaw`TRUNCATE TABLE users, session, artisan_applications, workshops,
+    await tx.$executeRaw`TRUNCATE TABLE users, session, workshops,
       workshop_images, workshop_categories, certificates, images, categories, products,
       product_images, batches, batch_milestones, milestone_images, quote_requests,
       quote_request_images, bids, quote_status_history, quote_request_batches, news,
       notifications RESTART IDENTITY`;
-    const createUser = (email, fullName, role) => tx.user.create({
-      data: { email, fullName, role, passwordHash, status: 'ACTIVE' },
+    const createUser = (email, fullName, role, mustChangePassword = false) => tx.user.create({
+      data: { email, fullName, role, passwordHash, status: 'ACTIVE', mustChangePassword },
     });
     await createUser('admin.demo@vcraft.test', 'Quản trị Demo', 'ADMIN');
     await createUser('buyer.demo@vcraft.test', 'Khách mua sỉ Demo', 'BUYER');
@@ -80,10 +80,18 @@ try {
         } });
       }
     }
+    // Nghệ nhân vừa được Admin cấp tài khoản: mật khẩu demo đóng vai mật khẩu tạm ghi trên giấy,
+    // đăng nhập lần đầu bị bắt đổi mật khẩu. Admin chưa nhập tọa độ và danh mục, nên xưởng nằm tạm
+    // ở trung tâm làng và chưa nhận thông báo báo giá cho tới khi nghệ nhân tự chọn danh mục.
+    const newcomer = await createUser('artisan.moi@vcraft.test', 'Nghệ nhân Mới Cấp', 'ARTISAN', true);
+    await tx.workshop.create({ data: {
+      ownerId: newcomer.id, name: 'Xưởng Mới Cấp', slug: 'xuong-moi-cap',
+      address: 'Phố Lụa, Vạn Phúc, Hà Đông, Hà Nội', latitude: 20.9805, longitude: 105.775,
+    } });
     await addDemoBatches(tx, photos);
   }, { timeout: 20000 });
   console.log(append ? 'Đã bổ sung các lô mẫu còn thiếu.' :
-    'Đã tạo 12 tài khoản, 10 xưởng, 4 danh mục, 4 lô và 3 sản phẩm.');
+    'Đã tạo 13 tài khoản (1 nghệ nhân phải đổi mật khẩu), 11 xưởng, 4 danh mục, 4 lô và 3 sản phẩm.');
 } finally {
   await prisma.$disconnect();
 }

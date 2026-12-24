@@ -19,6 +19,7 @@ const userProfileSelect = {
   phone: true,
   role: true,
   status: true,
+  mustChangePassword: true,
   avatarImage: { select: { thumbPath: true } },
   workshop: {
     select: { id: true, slug: true, name: true, coverImage: { select: { thumbPath: true } } },
@@ -28,9 +29,9 @@ const userProfileSelect = {
 /**
  * Đổi bản ghi Prisma sang dạng User của hợp đồng API.
  * @param {object} user Kết quả truy vấn với `userProfileSelect`.
- * @returns {object} User: id, email, fullName, phone, role, status, avatarUrl, workshop.
+ * @returns {object} User: id, email, fullName, phone, role, status, mustChangePassword, avatarUrl, workshop.
  */
-function toUserDto(user) {
+export function toUserDto(user) {
   return {
     id: user.id,
     email: user.email,
@@ -38,8 +39,10 @@ function toUserDto(user) {
     phone: user.phone,
     role: user.role,
     status: user.status,
+    // true thì giao diện chuyển thẳng tới trang đổi mật khẩu; máy chủ cũng chặn ở requireAuth
+    mustChangePassword: user.mustChangePassword,
     avatarUrl: user.avatarImage?.thumbPath ?? null,
-    // Xưởng chỉ có khi nghệ nhân đã được duyệt
+    // Chỉ nghệ nhân mới có xưởng
     workshop: user.workshop
       ? {
           id: user.workshop.id,
@@ -75,9 +78,9 @@ export function hashPassword(password) {
 }
 
 /**
- * Đăng ký tài khoản. Khách (BUYER) hoạt động ngay; nghệ nhân (ARTISAN) ở PENDING
- * cho tới khi Admin duyệt hồ sơ (Đề 3: tránh hàng nhái trà trộn).
- * @param {{ email: string, password: string, fullName: string, phone?: string, role: 'BUYER'|'ARTISAN' }} input
+ * Đăng ký tài khoản khách (BUYER), hoạt động ngay. Nghệ nhân không tự đăng ký: Admin kiểm tra giấy tờ
+ * ngoài đời rồi cấp tài khoản (admin.service.js), để tránh hàng nhái trà trộn (Đề 3).
+ * @param {{ email: string, password: string, fullName: string, phone?: string }} input
  * @returns {Promise<object>} User vừa tạo.
  * @throws {AppError} EMAIL_TAKEN (409) khi email đã được dùng.
  */
@@ -90,8 +93,8 @@ export async function register(input) {
         passwordHash,
         fullName: input.fullName,
         phone: input.phone,
-        role: input.role,
-        status: input.role === 'BUYER' ? 'ACTIVE' : 'PENDING',
+        role: 'BUYER',
+        status: 'ACTIVE',
         lastLoginAt: new Date(),
       },
       select: userProfileSelect,
@@ -110,7 +113,7 @@ export async function register(input) {
 /**
  * Đăng nhập bằng email và mật khẩu.
  * Sai email hay sai mật khẩu đều trả cùng một lỗi để không lộ email nào đã đăng ký.
- * Nghệ nhân PENDING/REJECTED vẫn đăng nhập được để nộp (lại) hồ sơ.
+ * Tài khoản còn mật khẩu tạm vẫn đăng nhập được (để đổi mật khẩu); User trả về có `mustChangePassword: true`.
  * @param {{ email: string, password: string }} input
  * @returns {Promise<object>} User đã đăng nhập.
  * @throws {AppError} INVALID_CREDENTIALS (401) khi sai email hoặc mật khẩu;

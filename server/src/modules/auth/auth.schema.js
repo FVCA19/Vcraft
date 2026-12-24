@@ -29,8 +29,11 @@ export const registerSchema = z.object({
   password: passwordSchema,
   fullName: fullNameSchema,
   phone: phoneSchema.optional(),
-  // Admin chỉ được tạo bằng script seed, không tự đăng ký được
-  role: z.enum(['BUYER', 'ARTISAN'], 'Vai trò chỉ được là BUYER hoặc ARTISAN'),
+  // Đăng ký trên web chỉ tạo tài khoản khách: Admin tạo bằng script seed, nghệ nhân do Admin cấp
+  // sau khi kiểm tra giấy tờ ngoài đời. Vẫn nhận `role: "BUYER"` cho giao diện cũ còn gửi trường này.
+  role: z
+    .enum(['BUYER'], 'Chỉ đăng ký được tài khoản khách; tài khoản nghệ nhân do Ban quản lý cấp')
+    .optional(),
 });
 
 export const loginSchema = z.object({
