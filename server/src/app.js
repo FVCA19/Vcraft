@@ -17,6 +17,7 @@ import workshopsRoutes, { artisanWorkshop } from './modules/workshops/workshops.
 import certificatesRoutes from './modules/certificates/certificates.routes.js';
 import { publicProducts, artisanProducts } from './modules/products/products.routes.js';
 import notificationsRoutes from './modules/notifications/notifications.routes.js';
+import newsRoutes from './modules/news/news.routes.js';
 
 /**
  * Dựng app Express với đầy đủ middleware và route.
@@ -51,6 +52,7 @@ export function createApp() {
   app.use('/api/products', publicProducts);
   app.use('/api/artisan/products', artisanProducts);
   app.use('/api/notifications', notificationsRoutes);
+  app.use('/api/news', newsRoutes);
   app.use('/api/batches', publicBatches);
   app.use('/api/artisan/batches', artisanBatches);
   app.get('/lo/:code', landing);
