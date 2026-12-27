@@ -1,7 +1,7 @@
 // Route /api/admin/* (trừ báo giá): chỉ Admin gọi được.
 import { Router } from 'express';
 import * as controller from './admin.controller.js';
-import { createArtisanSchema } from './admin.schema.js';
+import { createArtisanSchema, listUsersQuery, updateUserStatusSchema } from './admin.schema.js';
 import { adminListQuery, createNewsSchema, updateNewsSchema } from '../news/news.schema.js';
 import { validate } from '../../middlewares/validate.js';
 import { requireAuth, requireRole } from '../../middlewares/auth.js';
@@ -13,6 +13,15 @@ router.use(requireAuth, requireRole('ADMIN'));
 
 // POST /api/admin/artisans — Admin — Cấp tài khoản nghệ nhân kèm xưởng; trả mật khẩu tạm một lần
 router.post('/artisans', validate({ body: createArtisanSchema }), controller.createArtisan);
+
+// GET /api/admin/users — Admin — Danh sách người dùng; lọc role, status, q
+router.get('/users', validate({ query: listUsersQuery }), controller.listUsers);
+
+// PATCH /api/admin/users/:id/status — Admin — Khóa hoặc mở khóa; khóa thì xóa mọi phiên của người đó
+router.patch('/users/:id/status', validate({ params: idParams, body: updateUserStatusSchema }), controller.updateUserStatus);
+
+// POST /api/admin/users/:id/reset-password — Admin — Cấp lại mật khẩu tạm; không áp dụng cho Admin (404)
+router.post('/users/:id/reset-password', validate({ params: idParams }), controller.resetUserPassword);
 
 // GET /api/admin/news — Admin — Danh sách tin mọi trạng thái; lọc status
 router.get('/news', validate({ query: adminListQuery }), controller.listNews);

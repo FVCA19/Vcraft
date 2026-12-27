@@ -25,3 +25,17 @@ export async function deleteNews(req, res) {
   await newsService.deleteNews(req.validated.params.id);
   noContent(res);
 }
+
+export async function listUsers(req, res) {
+  const query = req.validated.query;
+  const { items, total } = await adminService.listUsers(query);
+  paginated(res, items, { page: query.page, limit: query.limit, total });
+}
+
+export async function updateUserStatus(req, res) {
+  ok(res, await adminService.updateUserStatus(req.user.id, req.validated.params.id, req.validated.body.status));
+}
+
+export async function resetUserPassword(req, res) {
+  ok(res, await adminService.resetUserPassword(req.validated.params.id));
+}

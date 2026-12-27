@@ -11,8 +11,8 @@ const BCRYPT_ROUNDS = 10;
 // để kẻ gian không đo thời gian phản hồi mà biết email nào đã đăng ký
 const DUMMY_HASH = bcrypt.hashSync('khong-phai-mat-khau-that', BCRYPT_ROUNDS);
 
-// Các trường cần để dựng User trả về; không bao giờ lấy passwordHash ra ngoài
-const userProfileSelect = {
+// Các trường cần để dựng User trả về; không bao giờ lấy passwordHash ra ngoài. Module admin dùng lại
+export const userProfileSelect = {
   id: true,
   email: true,
   fullName: true,

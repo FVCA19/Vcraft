@@ -1,4 +1,4 @@
-// Schema zod cho /api/admin/* (theo ArtisanCreate trong openapi.yaml).
+// Schema zod cho /api/admin/* (theo ArtisanCreate, tham số /admin/users trong openapi.yaml).
 import { z } from 'zod';
 import { emailSchema, fullNameSchema, phoneSchema } from '../auth/auth.schema.js';
 
@@ -23,3 +23,15 @@ export const createArtisanSchema = z
     path: ['lng'],
     message: 'Nhập cả vĩ độ và kinh độ, hoặc bỏ trống cả hai',
   });
+
+export const listUsersQuery = z.object({
+  role: z.enum(['ADMIN', 'ARTISAN', 'BUYER']).optional(),
+  status: z.enum(['ACTIVE', 'LOCKED']).optional(),
+  q: z.string().trim().max(100).optional(),
+  page: z.coerce.number().int().min(1).max(40000000).default(1),
+  limit: z.coerce.number().int().min(1).max(50).default(20),
+});
+
+export const updateUserStatusSchema = z.object({
+  status: z.enum(['ACTIVE', 'LOCKED']),
+});
