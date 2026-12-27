@@ -98,6 +98,7 @@ components:
                 - IMAGE_TYPE_NOT_ALLOWED
                 - IMAGE_IN_USE
                 - PRODUCT_NEEDS_BATCH
+                - PRODUCT_NOT_DRAFT
                 - BATCH_LOCKED
                 - BATCH_INCOMPLETE
                 - QUOTE_INVALID_STATE
@@ -412,7 +413,8 @@ components:
           maxItems: 20
           items: { type: integer }
         status:
-          $ref: '#/components/schemas/ProductStatus'
+          allOf: [{ $ref: '#/components/schemas/ProductStatus' }]
+          description: Mặc định DRAFT. PUBLISHED cần lô hợp lệ (PRODUCT_NEEDS_BATCH). Đã PUBLISHED/HIDDEN thì không về DRAFT được
     Facets:
       type: object
       properties:
@@ -1189,7 +1191,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
     delete:
       tags: [Products]
-      summary: Xóa sản phẩm DRAFT
+      summary: Xóa sản phẩm DRAFT (đã đăng hoặc đã ẩn thì 409 PRODUCT_NOT_DRAFT)
       security: [{ session: [] }]
       responses:
         '204': { $ref: '#/components/responses/NoContent' }
