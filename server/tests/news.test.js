@@ -1,4 +1,4 @@
-// Kiểm thử tin tức công khai: chỉ tin đã đăng, tin ghim lên đầu, lọc loại, phân trang, chi tiết theo slug.
+// Kiểm thử tin tức: trang công khai (chỉ tin đã đăng, ghim lên đầu, lọc, chi tiết) và Admin tạo, sửa, đăng, ẩn, xóa tin.
 // Chạy trên một schema ngẫu nhiên (migrate + seed riêng) rồi xóa, không đụng dữ liệu đang dùng.
 import 'dotenv/config';
 import { randomBytes } from 'node:crypto';
@@ -8,7 +8,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { PrismaSessionStore } from '@quixo3/prisma-session-store';
 
-test('Tin tức công khai', async (t) => {
+const DEMO_PASSWORD = process.env.SEED_PASSWORD || 'VcraftDemo123';
+
+test('Tin tức: công khai và Admin quản lý', async (t) => {
   const schema = 'be1_test_' + randomBytes(8).toString('hex');
   const dbUrl = new URL(process.env.DATABASE_URL);
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(dbUrl.hostname));
@@ -37,11 +39,35 @@ test('Tin tức công khai', async (t) => {
    * @returns {Promise<any>}
    */
   async function get(path, expected = 200) {
-    const res = await fetch(root + '/api' + path);
-    const json = await res.json();
-    assert.equal(res.status, expected, `GET ${path} → ${JSON.stringify(json.error)}`);
+    return call('GET', path, { expected });
+  }
+
+  /**
+   * Gọi API, kiểm tra mã HTTP và trả body JSON (rỗng khi 204).
+   * @param {string} method
+   * @param {string} path Đường dẫn sau /api.
+   * @param {{ body?: object, cookie?: string, expected?: number }} [options]
+   * @returns {Promise<any>}
+   */
+  async function call(method, path, { body, cookie, expected = 200 } = {}) {
+    const res = await fetch(root + '/api' + path, {
+      method,
+      headers: { 'Content-Type': 'application/json', ...(cookie && { cookie }) },
+      body: body && JSON.stringify(body),
+    });
+    const json = res.status === 204 ? {} : await res.json();
+    assert.equal(res.status, expected, `${method} ${path} → ${JSON.stringify(json.error)}`);
     return json;
   }
+  const login = async (email) => {
+    const res = await fetch(root + '/api/auth/login', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password: DEMO_PASSWORD }),
+    });
+    assert.equal(res.status, 200);
+    return res.headers.get('set-cookie').split(';')[0];
+  };
 
   // Seed chưa có tin; Admin đăng tin ở API admin (việc sau), nên tạo thẳng bằng Prisma
   await prisma.news.deleteMany();
@@ -92,5 +118,94 @@ test('Tin tức công khai', async (t) => {
     for (const slug of ['ban-nhap', 'tin-da-an', 'khong-co']) {
       assert.equal((await get('/news/' + slug, 404)).error.code, 'NOT_FOUND');
     }
+  });
+
+  // ===================== Admin quản lý tin =====================
+  const admin = await login('admin.demo@vcraft.test');
+  const buyer = await login('buyer.demo@vcraft.test');
+  // Ảnh bìa phải do chính Admin tải lên: chép bản ghi ảnh có sẵn sang tên Admin (không cần file thật)
+  const fields = ['originalPath', 'largePath', 'mediumPath', 'thumbPath', 'width', 'height', 'mimeType', 'sizeBytes'];
+  const adminImage = await prisma.image.create({
+    data: { ...Object.fromEntries(fields.map((f) => [f, cover[f]])), uploaderId: authorId },
+  });
+
+  await t.test('Chỉ Admin gọi được /api/admin/news', async () => {
+    await call('GET', '/admin/news', { expected: 401 });
+    await call('GET', '/admin/news', { cookie: buyer, expected: 403 });
+    await call('POST', '/admin/news', { cookie: buyer, body: {}, expected: 403 });
+  });
+
+  await t.test('Danh sách Admin có mọi trạng thái, lọc status, kèm nội dung', async () => {
+    const all = await call('GET', '/admin/news', { cookie: admin });
+    assert.equal(all.meta.total, 5);
+    assert.ok(all.data.every((n) => typeof n.content === 'string' && n.status));
+    const drafts = await call('GET', '/admin/news?status=DRAFT', { cookie: admin });
+    assert.deepEqual(drafts.data.map((n) => n.slug), ['ban-nhap']);
+    await call('GET', '/admin/news?status=XOA', { cookie: admin, expected: 400 });
+  });
+
+  await t.test('Tạo tin: mặc định nháp, slug từ tiêu đề, trùng thì thêm số', async () => {
+    const body = { title: 'Giá tơ tháng 12', type: 'GIA_NGUYEN_LIEU', content: 'Tơ tằm 1,2 triệu/kg' };
+    const { data } = await call('POST', '/admin/news', { cookie: admin, body, expected: 201 });
+    assert.equal(data.slug, 'gia-to-thang-12-2');
+    assert.equal(data.status, 'DRAFT');
+    assert.equal(data.publishedAt, null);
+    assert.equal(data.isPinned, false);
+    assert.equal((await prisma.news.findUnique({ where: { id: data.id } })).authorId, authorId);
+
+    const now = await call('POST', '/admin/news', {
+      cookie: admin, expected: 201,
+      body: { ...body, title: 'Đăng ngay', status: 'PUBLISHED', coverImageId: adminImage.id, summary: '' },
+    });
+    assert.equal(now.data.slug, 'dang-ngay');
+    assert.ok(now.data.publishedAt);
+    assert.equal(now.data.summary, null);
+    assert.equal(now.data.coverUrl, adminImage.mediumPath);
+    await get('/news/dang-ngay');
+  });
+
+  await t.test('Tạo tin sai → 400 đúng ô', async () => {
+    const cases = [
+      [{ type: 'SU_KIEN', content: 'x' }, 'title'],
+      [{ title: 'Tin', type: 'KHAC', content: 'x' }, 'type'],
+      [{ title: 'Tin', type: 'SU_KIEN', content: '  ' }, 'content'],
+      // Ảnh của người khác (ảnh seed do nghệ nhân tải lên)
+      [{ title: 'Tin', type: 'SU_KIEN', content: 'x', coverImageId: cover.id }, 'coverImageId'],
+    ];
+    for (const [body, field] of cases) {
+      const { error } = await call('POST', '/admin/news', { cookie: admin, body, expected: 400 });
+      assert.equal(error.details[0].field, field);
+    }
+  });
+
+  await t.test('Sửa: đăng ghi ngày, ẩn rồi đăng lại giữ ngày cũ, slug không đổi, không về nháp', async () => {
+    const { id } = await prisma.news.findUniqueOrThrow({ where: { slug: 'ban-nhap' } });
+    const published = (await call('PATCH', `/admin/news/${id}`, {
+      cookie: admin, body: { status: 'PUBLISHED', title: 'Chính sách mới', isPinned: true },
+    })).data;
+    assert.equal(published.slug, 'ban-nhap');
+    assert.equal(published.title, 'Chính sách mới');
+    assert.ok(published.publishedAt);
+    assert.equal((await get('/news')).data[0].slug, 'ban-nhap'); // ghim, đăng mới nhất
+
+    await call('PATCH', `/admin/news/${id}`, { cookie: admin, body: { status: 'HIDDEN' } });
+    await get('/news/ban-nhap', 404);
+    const again = (await call('PATCH', `/admin/news/${id}`, { cookie: admin, body: { status: 'PUBLISHED' } })).data;
+    assert.equal(again.publishedAt, published.publishedAt);
+
+    const { error } = await call('PATCH', `/admin/news/${id}`, { cookie: admin, body: { status: 'DRAFT' }, expected: 400 });
+    assert.equal(error.details[0].field, 'status');
+    await call('PATCH', '/admin/news/999999', { cookie: admin, body: { title: 'Không có' }, expected: 404 });
+  });
+
+  await t.test('Xóa: chỉ tin nháp; tin đã đăng → 409 NEWS_NOT_DRAFT', async () => {
+    const draft = await prisma.news.findUniqueOrThrow({ where: { slug: 'gia-to-thang-12-2' } });
+    await call('DELETE', `/admin/news/${draft.id}`, { cookie: admin, expected: 204 });
+    assert.equal(await prisma.news.count({ where: { id: draft.id } }), 0);
+
+    const published = await prisma.news.findUniqueOrThrow({ where: { slug: 'dang-ngay' } });
+    const { error } = await call('DELETE', `/admin/news/${published.id}`, { cookie: admin, expected: 409 });
+    assert.equal(error.code, 'NEWS_NOT_DRAFT');
+    await call('DELETE', `/admin/news/${draft.id}`, { cookie: admin, expected: 404 });
   });
 });
