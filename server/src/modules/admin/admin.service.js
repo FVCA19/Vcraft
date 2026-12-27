@@ -1,5 +1,5 @@
-// Nghiệp vụ của Admin (trừ báo giá): cấp tài khoản nghệ nhân, xem danh sách, khóa/mở khóa, cấp lại mật khẩu tạm.
-import { Prisma } from '@prisma/client';
+// Nghiệp vụ của Admin (trừ báo giá): cấp tài khoản nghệ nhân, quản lý người dùng, số liệu tổng quan.
+import { Prisma, Role, QuoteStatus } from '@prisma/client';
 import { prisma } from '../../utils/prisma.js';
 import { AppError } from '../../utils/AppError.js';
 import { uniqueSlug } from '../../utils/slugify.js';
@@ -174,4 +174,42 @@ export async function resetUserPassword(userId) {
   });
   await destroyUserSessions(userId);
   return { temporaryPassword };
+}
+
+// ===================== Số liệu tổng quan =====================
+
+/**
+ * Đổi kết quả groupBy thành object { giá trị: số lượng }, có đủ mọi giá trị của enum (chưa có thì 0),
+ * để trang tổng quan luôn hiện đủ ô, không phải kiểm tra thiếu khóa.
+ * @param {string[]} keys Mọi giá trị của enum.
+ * @param {Array<{ _count: { _all: number } }>} groups Kết quả prisma.groupBy.
+ * @param {string} field Tên cột đã group.
+ * @returns {Record<string, number>}
+ */
+function countByKey(keys, groups, field) {
+  const result = Object.fromEntries(keys.map((k) => [k, 0]));
+  for (const g of groups) result[g[field]] = g._count._all;
+  return result;
+}
+
+/**
+ * Số liệu cho trang tổng quan của Admin: số xưởng, số sản phẩm, tài khoản theo vai trò, yêu cầu báo giá theo trạng thái.
+ * Đếm mọi trạng thái (kể cả nháp, đã ẩn, đã khóa) vì đây là số liệu quản lý, không phải trang công khai.
+ * @returns {Promise<{ workshops: number, products: number, usersByRole: Record<string, number>,
+ *   quotesByStatus: Record<string, number> }>}
+ */
+export async function getStats() {
+  // Một transaction để các con số cùng chụp tại một thời điểm
+  const [workshops, products, users, quotes] = await prisma.$transaction([
+    prisma.workshop.count(),
+    prisma.product.count(),
+    prisma.user.groupBy({ by: ['role'], _count: { _all: true }, orderBy: { role: 'asc' } }),
+    prisma.quoteRequest.groupBy({ by: ['status'], _count: { _all: true }, orderBy: { status: 'asc' } }),
+  ]);
+  return {
+    workshops,
+    products,
+    usersByRole: countByKey(Object.values(Role), users, 'role'),
+    quotesByStatus: countByKey(Object.values(QuoteStatus), quotes, 'status'),
+  };
 }
