@@ -12,6 +12,10 @@ import authRoutes from './modules/auth/auth.routes.js';
 import meRoutes from './modules/me/me.routes.js';
 import imagesRoutes from './modules/images/images.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
+import categoriesRoutes from './modules/categories/categories.routes.js';
+import workshopsRoutes, { artisanWorkshop } from './modules/workshops/workshops.routes.js';
+import certificatesRoutes from './modules/certificates/certificates.routes.js';
+import { publicProducts, artisanProducts } from './modules/products/products.routes.js';
 
 /**
  * Dựng app Express với đầy đủ middleware và route.
@@ -39,6 +43,12 @@ export function createApp() {
   app.use('/api/me', meRoutes);
   app.use('/api/images', imagesRoutes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/categories', categoriesRoutes);
+  app.use('/api/workshops', workshopsRoutes);
+  app.use('/api/artisan/workshop', artisanWorkshop);
+  app.use('/api/artisan/certificates', certificatesRoutes);
+  app.use('/api/products', publicProducts);
+  app.use('/api/artisan/products', artisanProducts);
   app.use('/api/batches', publicBatches);
   app.use('/api/artisan/batches', artisanBatches);
   app.get('/lo/:code', landing);

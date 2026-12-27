@@ -41,6 +41,27 @@ export function toImageDto(image) {
 }
 
 /**
+ * Kiểm tra mọi ảnh định gắn vào xưởng, chứng nhận, sản phẩm… đều do chính người đang đăng nhập tải lên
+ * (schema: "ảnh chỉ được gắn khi images.uploader_id là người đang đăng nhập"). Nhờ vậy không ai lấy
+ * được ảnh của xưởng khác bằng cách đoán id. Các module khác dùng lại hàm này.
+ * @param {object} db `prisma` hoặc `tx` trong transaction.
+ * @param {number} userId Người đang đăng nhập.
+ * @param {number[]} imageIds Các id ảnh, không trùng nhau.
+ * @param {string} field Tên ô trong body, để báo lỗi đúng chỗ (ví dụ "imageIds", "coverImageId").
+ * @returns {Promise<void>}
+ * @throws {AppError} VALIDATION_FAILED (400) khi có ảnh không tồn tại hoặc của người khác.
+ */
+export async function assertOwnImages(db, userId, imageIds, field) {
+  if (imageIds.length === 0) return;
+  const count = await db.image.count({ where: { id: { in: imageIds }, uploaderId: userId } });
+  if (count !== imageIds.length) {
+    throw new AppError('VALIDATION_FAILED', 400, 'Dữ liệu không hợp lệ', {
+      details: [{ field, message: 'Có ảnh không tồn tại hoặc không phải ảnh bạn tải lên' }],
+    });
+  }
+}
+
+/**
  * Đổi đường dẫn lưu trong CSDL (`/uploads/2026/12/x_thumb.webp`) sang đường dẫn file trên đĩa.
  * @param {string} urlPath Đường dẫn tương đối bắt đầu bằng /uploads/.
  * @returns {string} Đường dẫn tuyệt đối trong thư mục server/uploads.
@@ -184,7 +205,6 @@ export async function deleteImage(uploaderId, imageId) {
       _count: {
         select: {
           userAvatars: true,
-          applicationEvidences: true,
           workshopCovers: true,
           workshopImages: true,
           certificates: true,
