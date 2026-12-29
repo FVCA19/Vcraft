@@ -7,14 +7,14 @@ import { prisma } from './prisma.js';
  * Nếu đang ở trong transaction thì truyền `tx` làm tham số cuối, để thông báo được ghi
  * cùng lúc với thay đổi chính (transaction hỏng thì thông báo cũng không được ghi).
  * @param {number} userId Người nhận.
- * @param {'QUOTE_NEW'|'BID_RECEIVED'|'BID_ACCEPTED'|'BID_REJECTED'|'QUOTE_CANCELLED'|'QUOTE_DELIVERED'|'ACCOUNT_APPROVED'|'ACCOUNT_REJECTED'} type Loại thông báo.
+ * @param {'QUOTE_NEW'|'BID_RECEIVED'|'BID_ACCEPTED'|'BID_REJECTED'|'QUOTE_CANCELLED'|'QUOTE_DELIVERED'} type Loại thông báo.
  * @param {string} title Nội dung ngắn hiển thị trong danh sách (tối đa 200 ký tự).
  * @param {string|null} [link] Đường dẫn nội bộ của frontend, ví dụ `/bao-gia/BG-2026-0042`.
  * @param {import('@prisma/client').Prisma.TransactionClient} [tx=prisma] Client của transaction đang chạy.
  * @returns {Promise<object>} Bản ghi thông báo vừa tạo.
  * @throws {Error} Lỗi Prisma khi `type` không hợp lệ hoặc `userId` không tồn tại.
  * @example
- * await notify(user.id, 'ACCOUNT_APPROVED', 'Hồ sơ của bạn đã được duyệt', '/nghe-nhan');
+ * await notify(buyerId, 'BID_RECEIVED', 'Có giá chào mới', '/bao-gia/BG-2026-0042');
  * // Trong transaction:
  * await prisma.$transaction(async (tx) => { ...; await notify(buyerId, 'BID_RECEIVED', '...', link, tx); });
  */

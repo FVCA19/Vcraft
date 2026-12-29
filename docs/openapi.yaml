@@ -99,6 +99,7 @@ components:
                 - IMAGE_IN_USE
                 - PRODUCT_NEEDS_BATCH
                 - PRODUCT_NOT_DRAFT
+                - NEWS_NOT_DRAFT
                 - BATCH_LOCKED
                 - BATCH_INCOMPLETE
                 - QUOTE_INVALID_STATE
@@ -1925,7 +1926,7 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
     delete:
       tags: [Admin]
-      summary: Xóa tin DRAFT
+      summary: Xóa tin DRAFT (đã đăng hoặc đã ẩn thì 409 NEWS_NOT_DRAFT)
       security: [{ session: [] }]
       responses:
         '204': { $ref: '#/components/responses/NoContent' }
