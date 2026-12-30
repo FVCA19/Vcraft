@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { slugify } from '../src/utils/slugify.js';
 import sharp from 'sharp';
 
 const server = fileURLToPath(new URL('../', import.meta.url));
@@ -13,10 +14,21 @@ const assets = {
   artisan: 'workshop_artisan_portrait_1797652231701.jpg',
 };
 const demo = [
-  ['VP-VAN01', 'xuong-demo-vcraft', 'Lụa vân ngà', 'ivory', 'Vân mây', 32, 450000],
-  ['VP-CHAM02', 'xuong-demo-2', 'Gấm hoa chàm', 'indigo', 'Hoa sen', 60, 520000],
-  ['VP-MAY03', 'xuong-demo-5', 'Khăn lụa mây trắng', 'ivory', 'Mây cuộn', 24, 380000],
+  ['VP-VAN01', 'xuong-van-tho', 'Lụa vân ngà', 'ivory', 'Vân mây', 32, 450000],
+  ['VP-CHAM02', 'xuong-moc-mien', 'Gấm hoa chàm', 'indigo', 'Hoa sen', 60, 520000],
+  ['VP-MAY03', 'xuong-canh-en', 'Khăn lụa mây trắng', 'ivory', 'Mây cuộn', 24, 380000],
 ];
+// Xưởng, danh mục, tên dòng sản phẩm, ảnh, hoa văn, chiều dài, giá, màu và chất liệu.
+const collections = [
+  ['Sen Hồng', 'ao-dai-lua', 'Áo dài', 'ivory', 'Cánh đào', 42, 1850000, 'Hồng phấn', 'Lụa satin'],
+  ['Tơ Ngà', 'ca-vat-lua', 'Cà vạt', 'indigo', 'Sóng nước', 18, 220000, 'Xanh biển', 'Gấm tơ tằm'],
+  ['Lam Giang', 'vai-lua-van', 'Lụa vân', 'indigo', 'Trúc xanh', 55, 630000, 'Xanh rêu', 'Lụa đũi'],
+  ['Bạch Mai', 'ao-dai-lua', 'Áo dài', 'ivory', 'Mai trắng', 48, 2150000, 'Trắng sữa', 'Lụa organza'],
+  ['Hồng Vân', 'khan-lua', 'Khăn lụa', 'ivory', 'Cúc họa mi', 30, 310000, 'Vàng nhạt', 'Lụa chiffon'],
+  ['Nắng Thu', 'khan-lua', 'Khăn choàng', 'indigo', 'Lá phong', 35, 710000, 'Tím than', 'Lụa satin'],
+  ['Lụa Mây', 'vai-lua-van', 'Vải lụa', 'ivory', 'Chim hạc', 50, 810000, 'Kem', 'Lụa đũi'],
+];
+const privateVariants = { 'VP-LUA04': 'HIDDEN', 'VP-LUA05': 'DRAFT', 'VP-LUA06': 'HIDDEN', 'VP-LUA07': 'DRAFT' };
 const steps = [
   ['NHAP_TO', 'Tuyển tơ', 'Chọn con tơ đều sợi, loại các đoạn tơ rối.', 'artisan'],
   ['XU_LY_TO', 'Chuội tơ', 'Gỡ keo tơ rồi hong khô trước khi lên màu.', 'ivory'],
@@ -49,33 +61,44 @@ export async function preparePhotos() {
 }
 
 export async function addDemoBatches(tx, photos) {
-  for (const [index, [code, slug, name, color, pattern, lengthM, price]] of demo.entries()) {
+  const rows = demo.map(([code, slug, name, photo, pattern, length, price], i) =>
+    [code, slug, name, photo, pattern, length, price, ['Trắng ngà', 'Chàm', 'Trắng'][i],
+      'Tơ tằm', i === 2 ? 'khan-lua' : 'vai-lua-van']);
+  for (const [i, [shop, category, line, photo, pattern, length, price, color, material]] of collections.entries()) {
+    rows.push(['VP-LUA0' + (i + 1), slugify('Xưởng ' + shop), line + ' ' + pattern,
+      photo, pattern, length, price, color, material, category]);
+  }
+  for (const [index, row] of rows.entries()) {
+    const [code, slug, name, photo, pattern, lengthM, price, color, material, categorySlug] = row;
     if (await tx.batch.findUnique({ where: { code } })) continue;
     const shop = await tx.workshop.findUniqueOrThrow({ where: { slug } });
-    const category = await tx.category.findUniqueOrThrow({ where: {
-      slug: index === 2 ? 'khan-lua' : 'vai-lua-van',
-    } });
+    const category = await tx.category.findUniqueOrThrow({ where: { slug: categorySlug } });
     const imageIds = {};
     for (const [key, fields] of Object.entries(photos)) {
       const image = await tx.image.create({ data: { ...fields, uploaderId: shop.ownerId } });
       imageIds[key] = image.id;
     }
-    const coverImageId = imageIds[color];
-    const day = n => new Date(Date.UTC(2026, 8 + index, 1 + n * 3));
-    const material = 'Tơ tằm';
+    const coverImageId = imageIds[photo];
+    const day = n => new Date(Date.UTC(2026, 8 + index % 3, 1 + n * 3));
     const batch = await tx.batch.create({ data: {
       workshopId: shop.id, name, code, material, pattern, lengthM, coverImageId,
-      story: `${shop.name} dệt ${lengthM} mét lụa từ tơ tằm. Họa tiết ${pattern.toLowerCase()} được tạo ngay trên khung cửi, hiện rõ khi nghiêng tấm lụa dưới ánh sáng.`,
+      story: `${shop.name} dệt ${lengthM} mét lụa màu ${color.toLowerCase()}. Họa tiết ${pattern.toLowerCase()} được tạo ngay trên khung cửi, hiện rõ khi nghiêng tấm lụa dưới ánh sáng.`,
       startedOn: day(0), completedOn: day(6), status: 'COMPLETED',
       milestones: { create: steps.map(([stage, title, description, key], n) => ({
         stage, title, description, happenedOn: day(n), sortOrder: n + 1,
-        images: { create: { imageId: imageIds[key ?? color] } },
+        images: { create: { imageId: imageIds[key ?? photo] } },
       })) },
     } });
-    await tx.product.create({ data: {
-      workshopId: shop.id, batchId: batch.id, categoryId: category.id, slug: code.toLowerCase(),
-      name, material, pattern, price, unit: category.defaultUnit, stockQty: index === 2 ? 12 : lengthM,
-      coverImageId, status: 'PUBLISHED', images: { create: { imageId: coverImageId } },
-    } });
+    const variants = index < demo.length ? [''] : [' tiêu chuẩn', ' cao cấp', ' giới hạn'];
+    for (const [i, suffix] of variants.entries()) {
+      const status = i === 2 ? (privateVariants[code] ?? 'PUBLISHED') : 'PUBLISHED';
+      await tx.product.create({ data: {
+        workshopId: shop.id, batchId: batch.id, categoryId: category.id,
+        slug: suffix ? slugify(name + suffix) : code.toLowerCase(),
+        name: name + suffix, material, pattern, color, price: price + i * 25000,
+        unit: category.defaultUnit, stockQty: suffix ? 3 + i : index === 2 ? 12 : lengthM,
+        coverImageId, status, images: { create: { imageId: coverImageId } },
+      } });
+    }
   }
 }

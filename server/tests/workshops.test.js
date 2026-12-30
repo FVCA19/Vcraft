@@ -68,7 +68,7 @@ test('Danh mục và xưởng: phần khách xem được', async (t) => {
 
     // Không phân biệt hoa thường
     const found = await get('/workshops?q=' + encodeURIComponent('VÂN THỌ'));
-    assert.deepEqual(found.data.map((w) => w.slug), ['xuong-demo-vcraft']);
+    assert.deepEqual(found.data.map((w) => w.slug), ['xuong-van-tho']);
     assert.equal((await get('/workshops?q=' + encodeURIComponent('ngõ 8 '))).meta.total, 1);
 
     // Xưởng i có danh mục i và i+1 (vòng 4), nên khan-lua thuộc các xưởng 0, 3, 4, 7, 8
@@ -93,7 +93,7 @@ test('Danh mục và xưởng: phần khách xem được', async (t) => {
     const { data, meta } = await get('/workshops/map');
     assert.equal(meta, undefined);
     assert.equal(data.length, TOTAL);
-    const pin = data.find((p) => p.slug === 'xuong-demo-vcraft');
+    const pin = data.find((p) => p.slug === 'xuong-van-tho');
     assert.deepEqual(
       { lat: pin.lat, lng: pin.lng, isOpenForVisit: pin.isOpenForVisit },
       { lat: 20.979191, lng: 105.773575, isOpenForVisit: true },
@@ -102,7 +102,7 @@ test('Danh mục và xưởng: phần khách xem được', async (t) => {
   });
 
   await t.test('Hồ sơ xưởng theo slug', async () => {
-    const { data } = await get('/workshops/xuong-demo-vcraft');
+    const { data } = await get('/workshops/xuong-van-tho');
     assert.equal(data.name, 'Xưởng Vân Thọ');
     assert.equal(typeof data.lat, 'number');
     assert.deepEqual(data.categories.map((c) => c.slug), ['khan-lua', 'vai-lua-van']);
@@ -113,11 +113,11 @@ test('Danh mục và xưởng: phần khách xem được', async (t) => {
   });
 
   await t.test('Xưởng của nghệ nhân bị khóa bị ẩn khỏi mọi API công khai', async () => {
-    const workshop = await prisma.workshop.findUnique({ where: { slug: 'xuong-demo-2' } });
+    const workshop = await prisma.workshop.findUnique({ where: { slug: 'xuong-moc-mien' } });
     await prisma.user.update({ where: { id: workshop.ownerId }, data: { status: 'LOCKED' } });
 
     assert.equal((await get('/workshops')).meta.total, TOTAL - 1);
-    assert.ok(!(await get('/workshops/map')).data.some((p) => p.slug === 'xuong-demo-2'));
-    await get('/workshops/xuong-demo-2', 404);
+    assert.ok(!(await get('/workshops/map')).data.some((p) => p.slug === 'xuong-moc-mien'));
+    await get('/workshops/xuong-moc-mien', 404);
   });
 });

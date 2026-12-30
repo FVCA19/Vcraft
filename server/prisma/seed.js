@@ -1,6 +1,7 @@
 // Xóa dữ liệu ứng dụng rồi tạo bộ mẫu dùng chung trong một giao dịch.
 import 'dotenv/config';
 import { preparePhotos, addDemoBatches } from './demo-batches.js';
+import { slugify } from '../src/utils/slugify.js';
 import bcrypt from 'bcrypt';
 import { PrismaClient } from '@prisma/client';
 
@@ -61,7 +62,8 @@ try {
       const email = i ? `artisan${i + 1}.demo@vcraft.test` : 'artisan.demo@vcraft.test';
       const owner = await createUser(email, 'Nghệ nhân ' + name, 'ARTISAN');
       const workshop = await tx.workshop.create({ data: {
-        ownerId: owner.id, name: 'Xưởng ' + name, slug: i ? 'xuong-demo-' + (i + 1) : 'xuong-demo-vcraft',
+        owner: { connect: { id: owner.id } }, name: 'Xưởng ' + name, slug: slugify('Xưởng ' + name),
+        coverImage: { create: { ...photos[['loom', 'dye', 'artisan'][i % 3]], uploaderId: owner.id } },
         address: `Ngõ ${alley} Phố Lụa, Vạn Phúc, Hà Đông, Hà Nội`,
         latitude, longitude, isOpenForVisit: true,
         categories: { create: [i, i + 1].map(n => ({ categoryId: ids[n % ids.length] })) },
@@ -85,13 +87,14 @@ try {
     // ở trung tâm làng và chưa nhận thông báo báo giá cho tới khi nghệ nhân tự chọn danh mục.
     const newcomer = await createUser('artisan.moi@vcraft.test', 'Nghệ nhân Mới Cấp', 'ARTISAN', true);
     await tx.workshop.create({ data: {
-      ownerId: newcomer.id, name: 'Xưởng Mới Cấp', slug: 'xuong-moi-cap',
+      owner: { connect: { id: newcomer.id } }, name: 'Xưởng Mới Cấp', slug: slugify('Xưởng Mới Cấp'),
+      coverImage: { create: { ...photos.loom, uploaderId: newcomer.id } },
       address: 'Phố Lụa, Vạn Phúc, Hà Đông, Hà Nội', latitude: 20.9805, longitude: 105.775,
     } });
     await addDemoBatches(tx, photos);
   }, { timeout: 20000 });
   console.log(append ? 'Đã bổ sung các lô mẫu còn thiếu.' :
-    'Đã tạo 13 tài khoản (1 nghệ nhân phải đổi mật khẩu), 11 xưởng, 4 danh mục, 4 lô và 3 sản phẩm.');
+    'Đã tạo 13 tài khoản (1 nghệ nhân phải đổi mật khẩu), 11 xưởng, 4 danh mục, 11 lô và 24 sản phẩm.');
 } finally {
   await prisma.$disconnect();
 }
