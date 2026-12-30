@@ -1,54 +1,10 @@
-// Kiểm thử tuần 2 trên schema ngẫu nhiên đã cô lập khỏi dữ liệu đang dùng.
-import 'dotenv/config';
-import { randomBytes } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
-import { once } from 'node:events';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { PrismaSessionStore } from '@quixo3/prisma-session-store';
+import { setupBackend } from './backendFixture.js';
 
 test('Nhật ký và báo giá trên dữ liệu demo riêng', async t => {
-  const schema = 'be2_test_' + randomBytes(10).toString('hex');
-  const dbUrl = new URL(process.env.DATABASE_URL);
-  assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(dbUrl.hostname));
-  dbUrl.searchParams.set('schema', schema);
-  process.env.DATABASE_URL = dbUrl.href;
-  process.env.NODE_ENV = 'test';
-  execFileSync(process.execPath, ['node_modules/prisma/build/index.js', 'migrate', 'deploy'], { stdio: 'pipe' });
-  const { prisma } = await import('../src/utils/prisma.js');
-  const [current] = await prisma.$queryRaw`SELECT current_schema() AS name`;
-  assert.equal(current.name, schema);
-  t.after(async () => {
-    await prisma.$executeRawUnsafe('DROP SCHEMA "' + schema + '" CASCADE');
-    await prisma.$disconnect();
-  });
-  execFileSync(process.execPath, ['prisma/seed.js']);
-  const { createApp } = await import('../src/app.js');
+  const { prisma, root, artisan, other, buyer } = await setupBackend(t);
   const { expireQuotes } = await import('../src/jobs/expireQuotes.js');
-  t.mock.method(PrismaSessionStore.prototype, 'startInterval', () => {});
-  const server = createApp().listen(0, '127.0.0.1');
-  await once(server, 'listening');
-  t.after(() => server.close());
-  const root = 'http://127.0.0.1:' + server.address().port;
-  async function login(name) {
-    const res = await fetch(root + '/api/auth/login', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: name + '.demo@vcraft.test', password: process.env.SEED_PASSWORD || 'VcraftDemo123' }),
-    });
-    assert.equal(res.status, 200);
-    const cookie = res.headers.get('set-cookie').split(';')[0];
-    return async (method, path, body, expected = 200) => {
-      const response = await fetch(root + '/api' + path, {
-        method, headers: { cookie, 'Content-Type': 'application/json' }, body: JSON.stringify(body),
-      });
-      const value = response.status === 204 ? {} : await response.json();
-      assert.equal(response.status, expected, method + ' ' + path + JSON.stringify(value.error));
-      return value.data ?? value.error;
-    };
-  }
-  const artisan = await login('artisan');
-  const other = await login('artisan2');
-  const buyer = await login('buyer');
   await t.test('Ba lô hoàn chỉnh có ảnh thật và sản phẩm', async () => {
     for (const code of ['VP-VAN01', 'VP-CHAM02', 'VP-MAY03']) {
       const batch = await buyer('GET', '/batches/' + code);
@@ -112,8 +68,15 @@ test('Nhật ký và báo giá trên dữ liệu demo riêng', async t => {
     await buyer('POST', path + '/send', { version: updated.version }, 409);
     await buyer('PATCH', path, { title: 'X' }, 409);
     await buyer('DELETE', path, undefined, 409);
-    const notices = await prisma.notification.findMany({ where: { type: 'QUOTE_NEW' }, orderBy: { userId: 'asc' } });
-    assert.deepEqual(notices.map(n => n.userId), [3, 6, 7, 10, 11]);
+    const recipients = await prisma.user.findMany({
+      where: { role: 'ARTISAN', status: 'ACTIVE', workshop: { categories: { some: { categoryId: input.categoryId } } } },
+      select: { id: true }, orderBy: { id: 'asc' },
+    });
+    const notices = await prisma.notification.findMany({
+      where: { type: 'QUOTE_NEW', link: '/bao-gia/' + q.code }, orderBy: { userId: 'asc' },
+    });
+    assert.ok(recipients.length > 0);
+    assert.deepEqual(notices.map(n => n.userId), recipients.map(u => u.id));
     const second = await buyer('POST', '/quotes', input, 201);
     await buyer('POST', '/quotes/' + second.code + '/send', { version: second.version });
     const withBid = await prisma.quoteRequest.findUnique({ where: { code: second.code } });

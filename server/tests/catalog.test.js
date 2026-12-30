@@ -78,31 +78,41 @@ test('Sản phẩm, xưởng của nghệ nhân, chứng nhận', async (t) => {
     return (await res.json()).data[0].id;
   }
 
-  const artisan = await login('artisan.demo@vcraft.test'); // chủ xuong-demo-vcraft
-  const other = await login('artisan2.demo@vcraft.test'); // chủ xuong-demo-2
+  const artisan = await login('artisan.demo@vcraft.test'); // chủ xuong-van-tho
+  const other = await login('artisan2.demo@vcraft.test'); // chủ xuong-moc-mien
   const buyer = await login('buyer.demo@vcraft.test');
   const categories = (await get('/categories')).data;
   const scarf = categories.find((c) => c.slug === 'khan-lua');
+  const published = await prisma.product.findMany({
+    where: { status: 'PUBLISHED' }, orderBy: { price: 'asc' },
+    include: { category: true, batch: { include: { milestones: true } } },
+  });
+  for (const product of published) {
+    assert.equal(product.batch.workshopId, product.workshopId);
+    assert.ok(product.batch.milestones.length);
+  }
+  const publishedCount = published.length;
   const batchId = async (code) => (await prisma.batch.findUnique({ where: { code } })).id;
 
   await t.test('Sản phẩm công khai: lọc, sắp xếp, phân trang', async () => {
     const all = await get('/products');
-    assert.equal(all.meta.total, 3);
+    assert.equal(all.meta.total, published.length);
     assert.deepEqual(
       Object.keys(all.data[0]).sort(),
       ['category', 'id', 'isUnique', 'name', 'price', 'slug', 'thumbUrl', 'unit', 'workshop'],
     );
     assert.equal(typeof all.data[0].price, 'number');
 
-    const slugs = async (query) => (await get('/products?' + query)).data.map((p) => p.slug);
-    assert.deepEqual(await slugs('sort=price_asc'), ['vp-may03', 'vp-van01', 'vp-cham02']);
-    assert.deepEqual(await slugs('sort=price_desc'), ['vp-cham02', 'vp-van01', 'vp-may03']);
+    const slugs = async (query) => (await get('/products?' + (query.includes('limit=') ? '' : 'limit=50&') + query)).data.map((p) => p.slug);
+    const ascending = published.map(p => p.slug);
+    assert.deepEqual(await slugs('sort=price_asc'), ascending);
+    assert.deepEqual(await slugs('sort=price_desc'), ascending.toReversed());
     assert.deepEqual(await slugs('minPrice=400000&maxPrice=500000'), ['vp-van01']);
-    assert.deepEqual(await slugs('category=khan-lua'), ['vp-may03']);
-    assert.deepEqual(await slugs('workshop=xuong-demo-2'), ['vp-cham02']);
+    assert.deepEqual(await slugs('category=khan-lua&sort=price_asc'), published.filter(p => p.category.id === scarf.id).map(p => p.slug));
+    assert.deepEqual(await slugs('workshop=xuong-moc-mien'), ['vp-cham02']);
     assert.deepEqual(await slugs('q=' + encodeURIComponent('hoa sen')), ['vp-cham02']);
-    assert.equal((await slugs('material=' + encodeURIComponent('tơ tằm'))).length, 3);
-    assert.deepEqual(await slugs('limit=2&page=2&sort=price_asc'), ['vp-cham02']);
+    assert.equal((await slugs('material=' + encodeURIComponent('tơ tằm'))).length, published.filter(p => p.material === 'Tơ tằm').length);
+    assert.deepEqual(await slugs('limit=2&page=2&sort=price_asc'), ascending.slice(2, 4));
 
     const { error } = await get('/products?minPrice=500000&maxPrice=100000', 400);
     assert.equal(error.details[0].field, 'maxPrice');
@@ -112,16 +122,14 @@ test('Sản phẩm, xưởng của nghệ nhân, chứng nhận', async (t) => {
 
   await t.test('Giá trị bộ lọc và chi tiết sản phẩm', async () => {
     const { data: facets } = await get('/products/facets');
-    assert.deepEqual(facets, {
-      colors: [],
-      materials: ['Tơ tằm'],
-      patterns: ['Hoa sen', 'Mây cuộn', 'Vân mây'],
-      priceRange: { min: 380000, max: 520000 },
-    });
+    for (const key of ['color', 'material', 'pattern']) {
+      assert.deepEqual(facets[key + 's'].sort(), [...new Set(published.map(p => p[key]))].sort());
+    }
+    assert.deepEqual(facets.priceRange, { min: Number(published[0].price), max: Number(published.at(-1).price) });
 
     const { data } = await get('/products/vp-van01');
     assert.equal(data.batch.code, 'VP-VAN01');
-    assert.equal(data.workshop.slug, 'xuong-demo-vcraft');
+    assert.equal(data.workshop.slug, 'xuong-van-tho');
     assert.equal(data.images.length, 1);
     assert.equal(typeof data.stockQty, 'number');
     assert.deepEqual(data.sameBatch, []);
@@ -134,7 +142,7 @@ test('Sản phẩm, xưởng của nghệ nhân, chứng nhận', async (t) => {
   await t.test('Nghệ nhân sửa hồ sơ xưởng mình; slug không đổi', async () => {
     assert.equal((await call('GET', '/artisan/workshop', { expected: 401 })).error.code, 'UNAUTHENTICATED');
     assert.equal((await call('GET', '/artisan/workshop', { cookie: buyer, expected: 403 })).error.code, 'FORBIDDEN');
-    assert.equal((await call('GET', '/artisan/workshop', { cookie: artisan })).data.slug, 'xuong-demo-vcraft');
+    assert.equal((await call('GET', '/artisan/workshop', { cookie: artisan })).data.slug, 'xuong-van-tho');
 
     imageA = await upload(artisan);
     imageB = await upload(artisan);
@@ -147,11 +155,11 @@ test('Sản phẩm, xưởng của nghệ nhân, chứng nhận', async (t) => {
         isOpenForVisit: false, categoryIds: [scarf.id, scarf.id], coverImageId: imageA,
       },
     });
-    assert.equal(data.slug, 'xuong-demo-vcraft');
+    assert.equal(data.slug, 'xuong-van-tho');
     assert.equal(data.name, 'Xưởng Vân Thọ Mới');
     assert.deepEqual(data.categories.map((c) => c.slug), ['khan-lua']);
     assert.equal(data.coverImage.id, imageA);
-    const pin = (await get('/workshops/map')).data.find((p) => p.slug === 'xuong-demo-vcraft');
+    const pin = (await get('/workshops/map')).data.find((p) => p.slug === 'xuong-van-tho');
     assert.deepEqual([pin.lat, pin.lng, pin.isOpenForVisit], [20.9812, 105.7741, false]);
 
     // Chuỗi rỗng = xóa nội dung ô
@@ -175,7 +183,7 @@ test('Sản phẩm, xưởng của nghệ nhân, chứng nhận', async (t) => {
       body: [{ imageId: imageB, caption: 'Khung cửi' }, { imageId: imageA }],
     });
     assert.deepEqual(data.images.map((i) => [i.image.id, i.caption]), [[imageB, 'Khung cửi'], [imageA, null]]);
-    const pub = (await get('/workshops/xuong-demo-vcraft')).data;
+    const pub = (await get('/workshops/xuong-van-tho')).data;
     assert.deepEqual(pub.images.map((i) => i.image.id), [imageB, imageA]);
 
     await call('PUT', '/artisan/workshop/images', { cookie: artisan, body: [{ imageId: otherImage }], expected: 400 });
@@ -215,7 +223,7 @@ test('Sản phẩm, xưởng của nghệ nhân, chứng nhận', async (t) => {
       cookie: artisan, body: { issuer: null, issuedDate: null },
     });
     assert.deepEqual([edited.name, edited.issuer, edited.issuedDate], ['Nghệ nhân làng nghề', null, null]);
-    assert.ok((await get('/workshops/xuong-demo-vcraft')).data.certificates.some((c) => c.id === cert.id));
+    assert.ok((await get('/workshops/xuong-van-tho')).data.certificates.some((c) => c.id === cert.id));
 
     await call('DELETE', '/artisan/certificates/' + cert.id, { cookie: artisan, expected: 204 });
     await call('DELETE', '/artisan/certificates/' + cert.id, { cookie: artisan, expected: 404 });
@@ -271,9 +279,9 @@ test('Sản phẩm, xưởng của nghệ nhân, chứng nhận', async (t) => {
     });
     assert.equal(published.status, 'PUBLISHED');
     assert.equal(published.coverImageId, imageB); // ảnh đại diện cũ bị gỡ thì lấy ảnh đầu tiên còn lại
-    assert.equal((await get('/products')).meta.total, 4);
+    assert.equal((await get('/products')).meta.total, publishedCount + 1);
     assert.deepEqual((await get('/products?color=' + encodeURIComponent('ngà'))).data.map((p) => p.slug), ['khan-lua-thu-2']);
-    assert.deepEqual((await get('/products/facets')).data.colors, ['Ngà']);
+    assert.ok((await get('/products/facets')).data.colors.includes('Ngà'));
     assert.deepEqual((await get('/products/vp-van01')).data.sameBatch.map((p) => p.slug), ['khan-lua-thu-2']);
     // Gỡ lô của sản phẩm đang đăng cũng bị chặn
     await call('PATCH', url, { cookie: artisan, body: { batchId: null }, expected: 409 });
@@ -286,7 +294,7 @@ test('Sản phẩm, xưởng của nghệ nhân, chứng nhận', async (t) => {
     assert.equal((await call('DELETE', url, { cookie: artisan, expected: 409 })).error.code, 'PRODUCT_NOT_DRAFT');
     await call('PATCH', url, { cookie: artisan, body: { status: 'HIDDEN' } });
     await get('/products/khan-lua-thu-2', 404);
-    assert.equal((await get('/products')).meta.total, 3);
+    assert.equal((await get('/products')).meta.total, publishedCount);
 
     // Xưởng khác không thấy, không sửa, không xóa được
     await call('GET', url, { cookie: other, expected: 404 });

@@ -1,7 +1,5 @@
 // Trả dữ liệu lô, mã QR và trang truy xuất khi quét mã.
-import QRCode from 'qrcode';
 import { ok, created, paginated } from '../../utils/response.js';
-import { baseUrl } from '../../utils/network.js';
 import * as service from './batches.service.js';
 import { renderBatch } from './batches.page.js';
 
@@ -27,15 +25,8 @@ export async function update(req, res) {
 }
 
 export async function qr(req, res) {
-  const { format, size } = req.validated.query;
-  const { code } = await service.getBatch(req.validated.params.code);
-  const url = `${baseUrl}/lo/${code}`;
-  const options = { width: size, margin: 4 };
-  res.set('Cache-Control', 'no-store');
-  if (format === 'svg') {
-    return res.type('image/svg+xml').send(await QRCode.toString(url, { ...options, type: 'svg' }));
-  }
-  res.type('image/png').send(await QRCode.toBuffer(url, options));
+  const { type, data } = await service.renderQr(req.validated.params.code, req.validated.query);
+  res.set('Cache-Control', 'no-store').type(type).send(data);
 }
 
 export async function landing(req, res) {
