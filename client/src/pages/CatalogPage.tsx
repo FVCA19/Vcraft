@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ProductCard } from '../components/ProductCard';
@@ -30,18 +30,15 @@ function readCatalogFilters() {
 }
 
 export const CatalogPage: React.FC = () => {
-  const { navigate, products, workshops } = useApp();
+  const { navigate, workshops } = useApp();
   const [categories, setCategories] = useState<CategoryDto[]>([]);
   const [facets, setFacets] = useState<FacetsDto | null>(null);
   const [color, setColor] = useState(() => readCatalogFilters().color);
   const [material, setMaterial] = useState(() => readCatalogFilters().material);
-  const [facetProducts, setFacetProducts] = useState<Product[] | null>(null);
-  useEffect(() => {
-    if (!color && !material) { setFacetProducts(null); return; }
-    let active = true;
-    publicApi.products({ color, material }).then((rows) => { if (active) setFacetProducts(rows); }).catch(() => { if (active) setFacetProducts([]); });
-    return () => { active = false; };
-  }, [color, material]);
+  const [items, setItems] = useState<Product[]>([]);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
     publicApi.categories().then((rows) => { if (active) setCategories(rows); }).catch(() => {});
@@ -59,6 +56,44 @@ export const CatalogPage: React.FC = () => {
   const [appliedPrices, setAppliedPrices] = useState<string[]>(initialFilters.prices);
   const [page, setPage] = useState(initialFilters.page);
 
+  const requestFilters = {
+    q: search.trim(), category: appliedCategories[0], workshop: appliedWorkshops[0], color, material,
+    sort: sortBy === 'price-asc' ? 'price_asc' : sortBy === 'price-desc' ? 'price_desc' : 'newest',
+    minPrice: appliedPrices[0] === '450-800' ? 450000 : appliedPrices[0] === 'over-800' ? 800001 : undefined,
+    maxPrice: appliedPrices[0] === 'under-450' ? 449999 : appliedPrices[0] === '450-800' ? 800000 : undefined,
+  };
+  useEffect(() => {
+    let active = true;
+    const timer = window.setTimeout(async () => {
+      setLoading(true);
+      setError(null);
+      try {
+        const results = await Promise.all(Array.from({ length: page }, (_, index) => publicApi.productPage(index + 1, requestFilters)));
+        if (active) {
+          setItems(results.flatMap((result) => result.items));
+          setHasMore(results.at(-1)?.hasMore || false);
+        }
+      } catch (cause) {
+        if (active) setError(cause instanceof Error ? cause.message : 'Không tải được sản phẩm.');
+      } finally { if (active) setLoading(false); }
+    }, 250);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [search, sortBy, appliedCategories, appliedWorkshops, appliedPrices, color, material]);
+
+  const loadMore = async () => {
+    if (loading || !hasMore) return;
+    setLoading(true);
+    setError(null);
+    try {
+      const result = await publicApi.productPage(page + 1, requestFilters);
+      setItems((previous) => [...previous, ...result.items]);
+      setHasMore(result.hasMore);
+      setPage(page + 1);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không tải thêm được sản phẩm.');
+    } finally { setLoading(false); }
+  };
+
   useEffect(() => {
     const params = new URLSearchParams();
     if (search) params.set('q', search);
@@ -74,7 +109,7 @@ export const CatalogPage: React.FC = () => {
   }, [search, sortBy, appliedCategories, appliedWorkshops, appliedPrices, page, color, material]);
 
   const toggleItem = (list: string[], value: string, setter: (next: string[]) => void) => {
-    setter(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
+    setter(list.includes(value) ? [] : [value]);
   };
 
   const applyFilters = () => {
@@ -98,36 +133,6 @@ export const CatalogPage: React.FC = () => {
     setPage(1);
   };
 
-  const filteredProducts = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    const list = (facetProducts || products).filter((p) => {
-      const matchCat = appliedCategories.length === 0 || appliedCategories.includes(p.category);
-      const matchWs = appliedWorkshops.length === 0 || appliedWorkshops.includes(p.workshopId);
-      const matchPrice =
-        appliedPrices.length === 0 ||
-        appliedPrices.some((band) => {
-          if (band === 'under-450') return p.price < 450000;
-          if (band === '450-800') return p.price >= 450000 && p.price <= 800000;
-          if (band === 'over-800') return p.price > 800000;
-          return true;
-        });
-      const matchQuery =
-        !q ||
-        p.name.toLowerCase().includes(q) ||
-        p.workshopName.toLowerCase().includes(q) ||
-        p.badgeText.toLowerCase().includes(q);
-      return matchCat && matchWs && matchPrice && matchQuery;
-    });
-
-    if (sortBy === 'price-asc') return [...list].sort((a, b) => a.price - b.price);
-    if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price);
-    return list;
-  }, [products, facetProducts, search, sortBy, appliedCategories, appliedWorkshops, appliedPrices]);
-
-  const pageSize = 6;
-  const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
-  const currentPage = Math.min(page, totalPages);
-  const pageItems = filteredProducts.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   return (
     <div className="flex-1">
@@ -296,11 +301,11 @@ export const CatalogPage: React.FC = () => {
         <div className="flex-1 w-full flex flex-col gap-gutter-xl">
           <div className="flex items-center justify-between">
             <span className="font-label text-label-md font-medium text-on-surface-muted tabular-nums">
-              Hiển thị {filteredProducts.length} sản phẩm
+              Hiển thị {items.length} sản phẩm
             </span>
           </div>
 
-          {pageItems.length === 0 ? (
+          {items.length === 0 && !loading ? (
             <div className="bg-surface-elevated rounded-2xl border border-soft-silk-sand p-12 text-center flex flex-col items-center gap-3">
               <p className="font-headline text-headline-sm font-semibold text-primary">
                 Chưa tìm thấy sản phẩm phù hợp
@@ -318,46 +323,16 @@ export const CatalogPage: React.FC = () => {
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-              {pageItems.map((product) => (
+              {items.map((product) => (
                 <ProductCard key={product.id} product={product} detail={product.spec} onOpen={() => navigate({ path: '/san-pham/chi-tiet', productId: product.id })} onWorkshopOpen={() => navigate({ path: '/xuong-lua', workshopId: product.workshopId })} />
               ))}
             </div>
           )}
 
-          {/* Pill Pagination */}
-          <nav aria-label="Phân trang sản phẩm" className="pt-gutter-md flex items-center justify-center gap-2">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              className="px-4 py-2 rounded-full bg-surface-elevated border border-soft-silk-sand font-label text-label-md font-medium text-on-surface-muted hover:text-primary hover:bg-champagne-cream transition-colors disabled:opacity-50"
-            >
-              ← Trước
-            </button>
-            {Array.from({ length: totalPages }, (_, i) => i + 1).map((num) => (
-              <button
-                key={num}
-                type="button"
-                aria-current={num === currentPage ? 'page' : undefined}
-                onClick={() => setPage(num)}
-                className={`w-9 h-9 rounded-full font-label text-label-md font-medium tabular-nums transition-colors ${
-                  num === currentPage
-                    ? 'bg-primary text-on-primary'
-                    : 'bg-surface-elevated border border-soft-silk-sand text-on-surface hover:bg-champagne-cream'
-                }`}
-              >
-                {num}
-              </button>
-            ))}
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              className="px-4 py-2 rounded-full bg-surface-elevated border border-soft-silk-sand font-label text-label-md font-medium text-primary hover:bg-champagne-cream transition-colors disabled:opacity-50"
-            >
-              Sau →
-            </button>
-          </nav>
+          {error && <p role="alert" className="text-status-rejected">{error}</p>}
+          {loading && <p role="status" className="text-on-surface-muted">Đang tải sản phẩm...</p>}
+          {hasMore && <button type="button" disabled={loading} onClick={() => void loadMore()}
+            className="self-center px-7 py-3 rounded-full bg-accent text-on-accent disabled:opacity-50">Xem thêm sản phẩm</button>}
         </div>
       </section>
     </div>

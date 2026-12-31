@@ -8,7 +8,7 @@ export interface ApiUser {
   mustChangePassword: boolean;
 }
 
-interface ApiEnvelope<T> { data: T }
+interface ApiEnvelope<T> { data: T; meta?: { page: number; limit: number; total: number } }
 interface ApiErrorBody { error?: { code?: string; message?: string; details?: { field: string; message: string }[] } }
 
 export class ApiError extends Error {
@@ -19,7 +19,7 @@ export class ApiError extends Error {
 }
 
 /** Every server request goes through this function, including session handling. */
-export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function requestEnvelope<T>(path: string, options: RequestInit = {}): Promise<ApiEnvelope<T>> {
   const headers = new Headers(options.headers);
   if (options.body && !(options.body instanceof FormData)) headers.set('Content-Type', 'application/json');
   let response: Response;
@@ -39,9 +39,19 @@ export async function apiRequest<T>(path: string, options: RequestInit = {}): Pr
     }
     throw new ApiError(body.error?.message || `Máy chủ báo lỗi ${response.status}`, response.status, body.error?.code, body.error?.details);
   }
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) return { data: undefined as T };
   const body = await response.json() as ApiEnvelope<T>;
-  return body.data;
+  return body;
+}
+
+export async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T> {
+  return (await requestEnvelope<T>(path, options)).data;
+}
+
+export async function apiPage<T>(path: string): Promise<{ data: T[]; meta: { page: number; limit: number; total: number } }> {
+  const body = await requestEnvelope<T[]>(path);
+  if (!body.meta) throw new ApiError('Máy chủ không trả thông tin phân trang.', 0);
+  return { data: body.data, meta: body.meta };
 }
 
 /** OpenAPI limits list responses to 50 items per page. */

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi, type ApiUser } from '../lib/api';
 import { notificationsApi } from '../lib/notificationsApi';
+import { newsApi } from '../lib/newsApi';
 import { publicApi } from '../lib/publicApi';
 import type {
   AppNotification,
@@ -17,7 +18,6 @@ import type {
   Workshop,
 } from '../types';
 import {
-  INITIAL_NEWS,
   INITIAL_NOTIFICATIONS,
   INITIAL_RFQS,
 } from '../data/mockData';
@@ -143,9 +143,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [batches, setBatches] = useState<ProductionBatch[]>([]);
   const [publicLoading, setPublicLoading] = useState(true);
   const [publicError, setPublicError] = useState<string | null>(null);
-  const [news, setNews] = useState<NewsArticle[]>(() =>
-    readJson<NewsArticle[]>(STORAGE_KEYS.news, INITIAL_NEWS)
-  );
+  const [news, setNews] = useState<NewsArticle[]>([]);
   const [rfqs, setRfqs] = useState<RfqRequest[]>(() =>
     readJson<RfqRequest[]>(STORAGE_KEYS.rfqs, INITIAL_RFQS)
   );
@@ -165,6 +163,20 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }).catch((cause: unknown) => {
       if (active) setPublicError(cause instanceof Error ? cause.message : 'Không tải được dữ liệu công khai.');
     }).finally(() => { if (active) setPublicLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    newsApi.list().then((rows) => {
+      if (active) setNews(rows.map((item) => ({
+        id: item.slug, category: item.type === 'SU_KIEN' ? 'festival' : 'exhibition',
+        categoryLabel: item.type === 'SU_KIEN' ? 'Sự kiện' : 'Thông tin làng nghề',
+        badgeVariant: item.isPinned ? 'accent' : 'primary', date: item.publishedAt ? new Date(item.publishedAt).toLocaleDateString('vi-VN') : '',
+        title: item.title, excerpt: item.summary || '', location: 'Vạn Phúc, Hà Đông', content: [],
+        image: item.coverUrl || '', fallbackImage: '', featured: item.isPinned, published: true,
+      })));
+    }).catch(() => {});
     return () => { active = false; };
   }, []);
 
@@ -253,12 +265,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(STORAGE_KEYS.visits, JSON.stringify(visits));
     } catch {}
   }, [visits]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.news, JSON.stringify(news));
-    } catch {}
-  }, [news]);
 
   useEffect(() => {
     try {

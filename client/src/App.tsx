@@ -6,6 +6,7 @@ import { HomePage } from './pages/HomePage';
 import { CatalogPage } from './pages/CatalogPage';
 import { ProductDetailPage } from './pages/ProductDetailPage';
 import { WorkshopProfilePage } from './pages/WorkshopProfilePage';
+import { WorkshopDirectoryPage } from './pages/WorkshopDirectoryPage';
 import { VillageMapPage } from './pages/VillageMapPage';
 import { NewsEventsPage } from './pages/NewsEventsPage';
 import { NewsDetailPage } from './pages/NewsDetailPage';
@@ -43,10 +44,10 @@ const AppRouter: React.FC = () => {
 
   const hideFooter = route.path === '/ban-do';
 
-  if (publicLoading && ['/', '/san-pham', '/san-pham/chi-tiet', '/xuong-lua'].includes(route.path)) {
+  if (publicLoading && ['/', '/san-pham', '/san-pham/chi-tiet'].includes(route.path)) {
     return <main className="flex-1 p-8" role="status">Đang tải dữ liệu...</main>;
   }
-  if (publicError && ['/', '/san-pham', '/san-pham/chi-tiet', '/xuong-lua'].includes(route.path)) {
+  if (publicError && ['/', '/san-pham', '/san-pham/chi-tiet'].includes(route.path)) {
     return <main className="flex-1 p-8" role="alert">{publicError}</main>;
   }
   if (route.path === '/san-pham/chi-tiet' && products.length === 0) {
@@ -55,7 +56,7 @@ const AppRouter: React.FC = () => {
   if (route.path === '/san-pham/chi-tiet' && route.productId && !products.some((item) => item.id === route.productId)) {
     return <main className="flex-1 p-8" role="status">Không tìm thấy sản phẩm.</main>;
   }
-  if (route.path === '/xuong-lua' && workshops.length === 0) {
+  if (route.path === '/xuong-lua' && route.workshopId && workshops.length === 0) {
     return <main className="flex-1 p-8" role="status">Đang tìm xưởng...</main>;
   }
   if (route.path === '/xuong-lua' && route.workshopId && !workshops.some((item) => item.id === route.workshopId)) {
@@ -68,7 +69,7 @@ const AppRouter: React.FC = () => {
       {route.path === '/' && <HomePage />}
       {route.path === '/san-pham' && <CatalogPage />}
       {route.path === '/san-pham/chi-tiet' && <ProductDetailPage />}
-      {route.path === '/xuong-lua' && <WorkshopProfilePage />}
+      {route.path === '/xuong-lua' && (route.workshopId ? <WorkshopProfilePage /> : <WorkshopDirectoryPage />)}
       {route.path === '/ban-do' && <VillageMapPage />}
       {route.path === '/tin-tuc' && <NewsEventsPage />}
       {route.path === '/tin-tuc/chi-tiet' && <NewsDetailPage />}

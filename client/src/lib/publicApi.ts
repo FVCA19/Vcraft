@@ -1,4 +1,4 @@
-import { apiAllPages, apiRequest } from './api';
+import { apiAllPages, apiPage, apiRequest } from './api';
 import type { Product, ProductionBatch, Workshop } from '../types';
 
 interface ImageDto { thumbUrl?: string; mediumUrl?: string; largeUrl?: string }
@@ -79,8 +79,20 @@ export const publicApi = {
     if (filters?.material) params.set('material', filters.material);
     return apiAllPages<ProductDto>(`/api/products${params.size ? `?${params}` : ''}`).then((rows) => rows.map(toProduct));
   },
+  productPage: async (page: number, filters: { q?: string; category?: string; workshop?: string; color?: string; material?: string; minPrice?: number; maxPrice?: number; sort?: string }) => {
+    const params = new URLSearchParams({ page: String(page), limit: '6' });
+    Object.entries(filters).forEach(([key, value]) => { if (value !== undefined && value !== '') params.set(key, String(value)); });
+    const result = await apiPage<ProductDto>(`/api/products?${params}`);
+    return { items: result.data.map(toProduct), hasMore: result.meta.page * result.meta.limit < result.meta.total, total: result.meta.total };
+  },
   product: (slug: string) => apiRequest<ProductDto>(`/api/products/${encodeURIComponent(slug)}`).then(toProduct),
-  workshops: () => apiAllPages<WorkshopDto>('/api/workshops').then((rows) => rows.map(toWorkshop)),
+  workshops: (filters?: { q?: string; category?: string; openForVisit?: boolean }) => {
+    const params = new URLSearchParams();
+    if (filters?.q) params.set('q', filters.q);
+    if (filters?.category) params.set('category', filters.category);
+    if (filters?.openForVisit) params.set('openForVisit', 'true');
+    return apiAllPages<WorkshopDto>(`/api/workshops${params.size ? `?${params}` : ''}`).then((rows) => rows.map(toWorkshop));
+  },
   workshop: (slug: string) => apiRequest<WorkshopDto>(`/api/workshops/${encodeURIComponent(slug)}`).then(toWorkshop),
   map: () => apiRequest<MapPinDto[]>('/api/workshops/map'),
   batch: (code: string) => apiRequest<BatchDto>(`/api/batches/${encodeURIComponent(code)}`).then(toBatch),

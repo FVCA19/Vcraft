@@ -3,7 +3,6 @@ import { useApp } from '../context/AppContext';
 import { SilkImage } from '../components/SilkImage';
 import { thumbnailForImage } from '../lib/images';
 import { newsApi } from '../lib/newsApi';
-import { ApiError } from '../lib/api';
 import { LOCAL_IMAGES } from '../data/mockData';
 import type { NewsArticle } from '../types';
 
@@ -14,12 +13,12 @@ function newsBadgeClass(variant: NewsArticle['badgeVariant']) {
 }
 
 export const NewsEventsPage: React.FC = () => {
-  const { navigate, news } = useApp();
+  const { navigate } = useApp();
   const [activeCat, setActiveCat] = useState<'all' | 'festival' | 'exhibition'>('all');
   const [apiNews, setApiNews] = useState<NewsArticle[] | null>(null);
-  const [apiUnavailable, setApiUnavailable] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
-  const publishedNews = (apiNews || news).filter((n) => n.published);
+  const publishedNews = (apiNews || []).filter((n) => n.published);
 
   useEffect(() => {
     let active = true;
@@ -34,9 +33,9 @@ export const NewsEventsPage: React.FC = () => {
         content: [], image: item.coverUrl || LOCAL_IMAGES.festivalLanterns,
         fallbackImage: LOCAL_IMAGES.festivalLanterns, featured: item.isPinned, published: true,
       })));
-      setApiUnavailable(false);
+      setError(null);
     }).catch((cause) => {
-      if (active && cause instanceof ApiError && cause.status === 404) setApiUnavailable(true);
+      if (active) setError(cause instanceof Error ? cause.message : 'Không tải được tin tức.');
     });
     return () => { active = false; };
   }, []);
@@ -97,7 +96,9 @@ export const NewsEventsPage: React.FC = () => {
       </section>
 
       <section className="max-w-[1440px] mx-auto px-4 sm:px-gutter-xl py-section flex flex-col gap-gutter-xl">
-        {apiUnavailable && <p className="rounded-xl bg-champagne-cream p-3 text-on-surface-muted">Đang xem tin mẫu; API tin tức chưa có trên máy chủ hiện tại.</p>}
+        {apiNews === null && !error && <p role="status" className="text-on-surface-muted">Đang tải tin tức...</p>}
+        {error && <p role="alert" className="text-status-rejected">{error}</p>}
+        {apiNews !== null && filtered.length === 0 && <p className="text-on-surface-muted">Chưa có tin tức phù hợp.</p>}
         {/* Category Tabs */}
         <div className="flex flex-wrap items-center gap-gutter-sm" role="group" aria-label="Lọc danh mục tin tức">
           {[
