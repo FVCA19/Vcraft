@@ -1,4 +1,6 @@
 // Nghiệp vụ lô sản xuất. Chỉ công bố thông tin xưởng và sản phẩm được phép hiển thị.
+import QRCode from 'qrcode';
+import { baseUrl } from '../../utils/network.js';
 import { randomBytes } from 'node:crypto';
 import { prisma } from '../../utils/prisma.js';
 import { AppError } from '../../utils/AppError.js';
@@ -111,4 +113,15 @@ export async function saveBatch({ id, workshopId }, input, code) {
     if (!result.count) throw new AppError('BATCH_LOCKED', 409, 'Lô đã hoàn thành');
     return detail(await tx.batch.findUniqueOrThrow({ where: { code }, include }));
   });
+}
+
+/** Vẽ QR cho đường dẫn truy xuất của lô tồn tại. */
+export async function renderQr(code, { format, size }) {
+  const batch = await getBatch(code);
+  const url = baseUrl + '/lo/' + batch.code;
+  const options = { width: size, margin: 4 };
+  if (format === 'svg') {
+    return { type: 'image/svg+xml', data: await QRCode.toString(url, { ...options, type: 'svg' }) };
+  }
+  return { type: 'image/png', data: await QRCode.toBuffer(url, options) };
 }

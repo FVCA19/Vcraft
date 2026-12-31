@@ -11,3 +11,4 @@ docs/*
 !docs/DESIGN.md
 CLAUDE.local.md
 server/CAU-TRUC.md
+!docs/api-contract.md

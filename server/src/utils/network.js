@@ -2,6 +2,11 @@
 import { networkInterfaces } from 'node:os';
 import { config } from '../config/index.js';
 
+/**
+ * Chọn địa chỉ IPv4 trong LAN, ưu tiên Wi-Fi.
+ * @param {ReturnType<typeof networkInterfaces>} [interfaces] Các card mạng.
+ * @returns {string|undefined} Địa chỉ tìm được nếu có.
+ */
 export function lanIp(interfaces = networkInterfaces()) {
   const choices = Object.entries(interfaces)
     .filter(([name]) => !/vmware|virtual|vethernet|docker|loopback|vpn|^tun|^br-/i.test(name))

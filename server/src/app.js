@@ -7,11 +7,17 @@ import { config } from './config/index.js';
 import { createSessionMiddleware } from './config/session.js';
 import { apiNotFound, errorHandler } from './middlewares/errorHandler.js';
 import { publicBatches, artisanBatches, landing } from './modules/batches/batches.routes.js';
-import quoteRoutes from './modules/quotes/quotes.routes.js';
+import quoteRoutes, { artisanQuotes, adminQuotes } from './modules/quotes/quotes.routes.js';
 import authRoutes from './modules/auth/auth.routes.js';
 import meRoutes from './modules/me/me.routes.js';
 import imagesRoutes from './modules/images/images.routes.js';
 import adminRoutes from './modules/admin/admin.routes.js';
+import categoriesRoutes from './modules/categories/categories.routes.js';
+import workshopsRoutes, { artisanWorkshop } from './modules/workshops/workshops.routes.js';
+import certificatesRoutes from './modules/certificates/certificates.routes.js';
+import { publicProducts, artisanProducts } from './modules/products/products.routes.js';
+import notificationsRoutes from './modules/notifications/notifications.routes.js';
+import newsRoutes from './modules/news/news.routes.js';
 
 /**
  * Dựng app Express với đầy đủ middleware và route.
@@ -38,13 +44,23 @@ export function createApp() {
   app.use('/api/auth', authRoutes);
   app.use('/api/me', meRoutes);
   app.use('/api/images', imagesRoutes);
+  app.use('/api/artisan/quotes', artisanQuotes);
+  app.use('/api/admin/quotes', adminQuotes);
   app.use('/api/admin', adminRoutes);
+  app.use('/api/categories', categoriesRoutes);
+  app.use('/api/workshops', workshopsRoutes);
+  app.use('/api/artisan/workshop', artisanWorkshop);
+  app.use('/api/artisan/certificates', certificatesRoutes);
+  app.use('/api/products', publicProducts);
+  app.use('/api/artisan/products', artisanProducts);
+  app.use('/api/notifications', notificationsRoutes);
+  app.use('/api/news', newsRoutes);
   app.use('/api/batches', publicBatches);
   app.use('/api/artisan/batches', artisanBatches);
+  app.use('/api/quotes', quoteRoutes);
   app.get('/lo/:code', landing);
 
   // Request /api không khớp route nào: trả 404 JSON, không rơi xuống history fallback
-  app.use('/api/quotes', quoteRoutes);
   app.use('/api', apiNotFound);
 
   // Bản build frontend + history fallback: mọi đường dẫn không phải /api trả index.html
