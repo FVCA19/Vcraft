@@ -1,26 +1,32 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2, MapPin, QrCode, Search } from 'lucide-react';
+import { CheckCircle2, MapPin, Search } from 'lucide-react';
 import { useApp } from '../context/AppContext';
+import { publicApi } from '../lib/publicApi';
+import type { ProductionBatch } from '../types';
 
 export const TraceabilityPage: React.FC = () => {
-  const { route, navigate, batches } = useApp();
-  const [query, setQuery] = useState(route.batchCode || batches[0]?.code || '');
-  const [selectedCode, setSelectedCode] = useState(route.batchCode || batches[0]?.code || '');
+  const { route, navigate } = useApp();
+  const [query, setQuery] = useState(route.batchCode || '');
+  const [activeBatch, setActiveBatch] = useState<ProductionBatch | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (route.batchCode) {
-      setQuery(route.batchCode);
-      setSelectedCode(route.batchCode);
-    }
+    if (!route.batchCode) return;
+    setQuery(route.batchCode);
+    let active = true;
+    setLoading(true);
+    setError(null);
+    publicApi.batch(route.batchCode).then((batch) => { if (active) setActiveBatch(batch); })
+      .catch((cause: unknown) => { if (active) { setActiveBatch(null); setError(cause instanceof Error ? cause.message : 'Không tìm thấy lô.'); } })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [route.batchCode]);
-
-  const activeBatch =
-    batches.find((b) => b.code.toLowerCase() === selectedCode.trim().toLowerCase()) || batches[0];
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
-    const match = batches.find((b) => b.code.toLowerCase() === query.trim().toLowerCase());
-    if (match) setSelectedCode(match.code);
+    const code = query.trim();
+    if (code) navigate({ path: '/truy-xuat', batchCode: code });
   };
 
   return (
@@ -61,13 +67,13 @@ export const TraceabilityPage: React.FC = () => {
       {/* Quick Batch Buttons */}
       <div className="flex flex-wrap items-center gap-2">
         <span className="font-label text-label-md text-on-surface-muted mr-1">Lô công khai:</span>
-        {batches.map((b) => (
+        {(activeBatch ? [activeBatch] : []).map((b) => (
           <button
             key={b.code}
             type="button"
             onClick={() => {
               setQuery(b.code);
-              setSelectedCode(b.code);
+              navigate({ path: '/truy-xuat', batchCode: b.code });
             }}
             className={`px-4 py-1.5 rounded-full font-mono text-mono-sm tabular-nums transition-colors ${
               b.code === activeBatch?.code
@@ -80,13 +86,15 @@ export const TraceabilityPage: React.FC = () => {
         ))}
       </div>
 
-      {activeBatch && (
+      {loading && <p role="status">Đang tra cứu lô...</p>}
+      {error && <p role="alert" className="text-status-pending-text">{error}</p>}
+      {activeBatch && !loading && (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
           {/* Summary Card */}
           <div className="min-w-0 lg:col-span-4 bg-surface-elevated rounded-2xl border border-soft-silk-sand p-gutter-lg shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)] flex flex-col gap-5">
             <div className="p-6 rounded-2xl bg-champagne-cream border border-soft-silk-sand flex flex-col items-center gap-3 text-center">
               <div className="w-24 h-24 rounded-2xl bg-surface-elevated border border-soft-silk-sand flex items-center justify-center text-primary">
-                <QrCode className="w-16 h-16" aria-hidden="true" />
+                <img src={`/api/batches/${encodeURIComponent(activeBatch.code)}/qr?format=svg&size=256`} alt={`Mã QR lô ${activeBatch.code}`} loading="lazy" className="w-20 h-20" />
               </div>
               <span className="font-mono text-mono-sm font-medium text-primary tabular-nums">
                 {activeBatch.code}
@@ -171,6 +179,7 @@ export const TraceabilityPage: React.FC = () => {
                       {step.title}
                     </h3>
                     <p className="font-body text-body-md text-on-surface">{step.note}</p>
+                    {step.images?.length ? <div className="flex flex-wrap gap-2 pt-2">{step.images.map((url) => <img key={url} src={url} alt={`Ảnh công đoạn ${step.title}`} loading="lazy" className="w-24 h-24 object-cover rounded-lg" />)}</div> : null}
                     <p className="font-label text-label-md text-on-surface-muted flex flex-wrap items-center gap-2 pt-1">
                       <span className="inline-flex items-center gap-1">
                         <MapPin className="w-3.5 h-3.5" aria-hidden="true" />

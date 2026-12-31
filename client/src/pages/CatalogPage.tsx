@@ -2,14 +2,8 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Search, SlidersHorizontal } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { ProductCard } from '../components/ProductCard';
-import type { ProductCategory } from '../types';
-
-const CATEGORY_OPTIONS: { value: ProductCategory; label: string }[] = [
-  { value: 'khan-lua', label: 'Khăn lụa tơ tằm' },
-  { value: 'vai-lua-van', label: 'Vải lụa Vân' },
-  { value: 'ao-dai-lua', label: 'Áo dài lụa' },
-  { value: 'ca-vat-lua', label: 'Cà vạt lụa' },
-];
+import { publicApi, type CategoryDto, type FacetsDto } from '../lib/publicApi';
+import type { Product } from '../types';
 
 const PRICE_OPTIONS = [
   { value: 'under-450', label: 'Dưới 450.000 ₫' },
@@ -26,15 +20,34 @@ function readCatalogFilters() {
   return {
     search: params.get('q') || '',
     sortBy: (sort === 'price-asc' || sort === 'price-desc' ? sort : 'newest') as SortBy,
-    categories: params.getAll('category').filter((value) => CATEGORY_OPTIONS.some((option) => option.value === value)),
+    categories: params.getAll('category'),
     workshops: params.getAll('workshop'),
     prices: params.getAll('price').filter((value) => PRICE_OPTIONS.some((option) => option.value === value)),
+    color: params.get('color') || '',
+    material: params.get('material') || '',
     page: Number.isSafeInteger(page) && page > 0 ? page : 1,
   };
 }
 
 export const CatalogPage: React.FC = () => {
   const { navigate, products, workshops } = useApp();
+  const [categories, setCategories] = useState<CategoryDto[]>([]);
+  const [facets, setFacets] = useState<FacetsDto | null>(null);
+  const [color, setColor] = useState(() => readCatalogFilters().color);
+  const [material, setMaterial] = useState(() => readCatalogFilters().material);
+  const [facetProducts, setFacetProducts] = useState<Product[] | null>(null);
+  useEffect(() => {
+    if (!color && !material) { setFacetProducts(null); return; }
+    let active = true;
+    publicApi.products({ color, material }).then((rows) => { if (active) setFacetProducts(rows); }).catch(() => { if (active) setFacetProducts([]); });
+    return () => { active = false; };
+  }, [color, material]);
+  useEffect(() => {
+    let active = true;
+    publicApi.categories().then((rows) => { if (active) setCategories(rows); }).catch(() => {});
+    publicApi.facets().then((result) => { if (active) setFacets(result); }).catch(() => {});
+    return () => { active = false; };
+  }, []);
   const [initialFilters] = useState(readCatalogFilters);
   const [search, setSearch] = useState(initialFilters.search);
   const [sortBy, setSortBy] = useState<SortBy>(initialFilters.sortBy);
@@ -53,10 +66,12 @@ export const CatalogPage: React.FC = () => {
     appliedCategories.forEach((value) => params.append('category', value));
     appliedWorkshops.forEach((value) => params.append('workshop', value));
     appliedPrices.forEach((value) => params.append('price', value));
+    if (color) params.set('color', color);
+    if (material) params.set('material', material);
     if (page > 1) params.set('page', String(page));
     const url = `/san-pham${params.size ? `?${params}` : ''}`;
     if (window.location.pathname + window.location.search !== url) window.history.replaceState(null, '', url);
-  }, [search, sortBy, appliedCategories, appliedWorkshops, appliedPrices, page]);
+  }, [search, sortBy, appliedCategories, appliedWorkshops, appliedPrices, page, color, material]);
 
   const toggleItem = (list: string[], value: string, setter: (next: string[]) => void) => {
     setter(list.includes(value) ? list.filter((i) => i !== value) : [...list, value]);
@@ -78,12 +93,14 @@ export const CatalogPage: React.FC = () => {
     setAppliedPrices([]);
     setSearch('');
     setSortBy('newest');
+    setColor('');
+    setMaterial('');
     setPage(1);
   };
 
   const filteredProducts = useMemo(() => {
     const q = search.trim().toLowerCase();
-    const list = products.filter((p) => {
+    const list = (facetProducts || products).filter((p) => {
       const matchCat = appliedCategories.length === 0 || appliedCategories.includes(p.category);
       const matchWs = appliedWorkshops.length === 0 || appliedWorkshops.includes(p.workshopId);
       const matchPrice =
@@ -105,7 +122,7 @@ export const CatalogPage: React.FC = () => {
     if (sortBy === 'price-asc') return [...list].sort((a, b) => a.price - b.price);
     if (sortBy === 'price-desc') return [...list].sort((a, b) => b.price - a.price);
     return list;
-  }, [products, search, sortBy, appliedCategories, appliedWorkshops, appliedPrices]);
+  }, [products, facetProducts, search, sortBy, appliedCategories, appliedWorkshops, appliedPrices]);
 
   const pageSize = 6;
   const totalPages = Math.max(1, Math.ceil(filteredProducts.length / pageSize));
@@ -199,17 +216,32 @@ export const CatalogPage: React.FC = () => {
 
           <div className="flex flex-col gap-2.5">
             <h3 className="font-label text-label-lg font-medium text-primary">Phân loại lụa</h3>
-            {CATEGORY_OPTIONS.map((opt) => (
-              <label key={opt.value} className="flex items-center gap-2.5 cursor-pointer font-body text-body-md text-on-surface">
+            {categories.map((opt) => (
+              <label key={opt.slug} className="flex items-center gap-2.5 cursor-pointer font-body text-body-md text-on-surface">
                 <input
                   type="checkbox"
-                  checked={draftCategories.includes(opt.value)}
-                  onChange={() => toggleItem(draftCategories, opt.value, setDraftCategories)}
+                  checked={draftCategories.includes(opt.slug)}
+                  onChange={() => toggleItem(draftCategories, opt.slug, setDraftCategories)}
                   className="w-4 h-4 rounded-sm border-soft-silk-sand accent-primary"
                 />
-                <span>{opt.label}</span>
+                <span>{opt.name}</span>
               </label>
             ))}
+          </div>
+
+          <div className="flex flex-col gap-2.5 pt-3 border-t border-soft-silk-sand">
+            <label className="font-label text-label-lg font-medium text-primary">Màu sắc
+              <select value={color} onChange={(event) => { setColor(event.target.value); setPage(1); }} className="block w-full mt-2 p-2 rounded-lg border border-soft-silk-sand">
+                <option value="">Tất cả màu</option>
+                {facets?.colors.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
+            <label className="font-label text-label-lg font-medium text-primary">Chất liệu
+              <select value={material} onChange={(event) => { setMaterial(event.target.value); setPage(1); }} className="block w-full mt-2 p-2 rounded-lg border border-soft-silk-sand">
+                <option value="">Tất cả chất liệu</option>
+                {facets?.materials.map((value) => <option key={value} value={value}>{value}</option>)}
+              </select>
+            </label>
           </div>
 
           <div className="flex flex-col gap-2.5 pt-3 border-t border-soft-silk-sand">

@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState, useEffect, useCallback } fr
 import { useLocation, useNavigate } from 'react-router-dom';
 import { authApi, type ApiUser } from '../lib/api';
 import { notificationsApi } from '../lib/notificationsApi';
+import { publicApi } from '../lib/publicApi';
 import type {
   AppNotification,
   AuthUser,
@@ -16,12 +17,9 @@ import type {
   Workshop,
 } from '../types';
 import {
-  INITIAL_BATCHES,
   INITIAL_NEWS,
   INITIAL_NOTIFICATIONS,
-  INITIAL_PRODUCTS,
   INITIAL_RFQS,
-  INITIAL_WORKSHOPS,
 } from '../data/mockData';
 
 const STORAGE_KEYS = {
@@ -110,6 +108,8 @@ interface AppContextValue {
   workshops: Workshop[];
   products: Product[];
   batches: ProductionBatch[];
+  publicLoading: boolean;
+  publicError: string | null;
   news: NewsArticle[];
   rfqs: RfqRequest[];
   visits: VisitBooking[];
@@ -138,15 +138,11 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const routerNavigate = useNavigate();
   const route = parseLocationToRoute(location.pathname, location.search);
   const [user, setUser] = useState<AuthUser | null>(() => readJson<AuthUser | null>(STORAGE_KEYS.user, null));
-  const [workshops, setWorkshops] = useState<Workshop[]>(() =>
-    readJson<Workshop[]>(STORAGE_KEYS.workshops, INITIAL_WORKSHOPS)
-  );
-  const [products, setProducts] = useState<Product[]>(() =>
-    readJson<Product[]>(STORAGE_KEYS.products, INITIAL_PRODUCTS)
-  );
-  const [batches, setBatches] = useState<ProductionBatch[]>(() =>
-    readJson<ProductionBatch[]>(STORAGE_KEYS.batches, INITIAL_BATCHES)
-  );
+  const [workshops, setWorkshops] = useState<Workshop[]>([]);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [batches, setBatches] = useState<ProductionBatch[]>([]);
+  const [publicLoading, setPublicLoading] = useState(true);
+  const [publicError, setPublicError] = useState<string | null>(null);
   const [news, setNews] = useState<NewsArticle[]>(() =>
     readJson<NewsArticle[]>(STORAGE_KEYS.news, INITIAL_NEWS)
   );
@@ -161,6 +157,30 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
   const [toast, setToast] = useState<string | null>(null);
   const [remoteUnreadCount, setRemoteUnreadCount] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([publicApi.workshops(), publicApi.products()]).then(([nextWorkshops, nextProducts]) => {
+      if (active) { setWorkshops(nextWorkshops); setProducts(nextProducts); setPublicError(null); }
+    }).catch((cause: unknown) => {
+      if (active) setPublicError(cause instanceof Error ? cause.message : 'Không tải được dữ liệu công khai.');
+    }).finally(() => { if (active) setPublicLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    if (route.productId) void publicApi.product(route.productId).then((item) => {
+      if (active) setProducts((prev) => [item, ...prev.filter((other) => other.id !== item.id)]);
+    }).catch(() => {});
+    if (route.workshopId) void publicApi.workshop(route.workshopId).then((item) => {
+      if (active) setWorkshops((prev) => [item, ...prev.filter((other) => other.id !== item.id)]);
+    }).catch(() => {});
+    if (route.batchCode) void publicApi.batch(route.batchCode).then((item) => {
+      if (active) setBatches((prev) => [item, ...prev.filter((other) => other.code !== item.code)]);
+    }).catch(() => {});
+    return () => { active = false; };
+  }, [route.productId, route.workshopId, route.batchCode]);
 
   const refreshUnreadCount = useCallback(async () => {
     const result = await notificationsApi.unreadCount();
@@ -233,24 +253,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       localStorage.setItem(STORAGE_KEYS.visits, JSON.stringify(visits));
     } catch {}
   }, [visits]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.workshops, JSON.stringify(workshops));
-    } catch {}
-  }, [workshops]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.products, JSON.stringify(products));
-    } catch {}
-  }, [products]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.batches, JSON.stringify(batches));
-    } catch {}
-  }, [batches]);
 
   useEffect(() => {
     try {
@@ -459,6 +461,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         workshops,
         products,
         batches,
+        publicLoading,
+        publicError,
         news,
         rfqs,
         visits,

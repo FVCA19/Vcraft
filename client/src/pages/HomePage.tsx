@@ -256,7 +256,7 @@ export const HomePage: React.FC = () => {
               </svg>
 
               {previewPins.map((pin) => {
-                const isActive = pin.id === selectedWorkshop.id;
+                const isActive = pin.id === selectedWorkshop?.id;
                 return (
                   <button
                     key={pin.id}
@@ -305,14 +305,14 @@ export const HomePage: React.FC = () => {
                 Bản đồ số Làng nghề
               </span>
               <h2 className="font-headline text-headline-lg font-semibold text-primary text-balance">
-                Khám phá 18 Xưởng Dệt trên Phố Lụa
+                Khám phá {workshops.length} Xưởng Dệt trên Phố Lụa
               </h2>
               <p className="font-body text-body-md text-on-surface-muted text-pretty">
                 Tra cứu nhanh vị trí khung cửi, giờ mở cửa đón khách tham quan và đặt lịch làm việc trực tiếp với chủ xưởng.
               </p>
             </div>
 
-            <div className="p-gutter-lg rounded-2xl bg-surface-elevated border border-soft-silk-sand flex flex-col gap-2 shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)]">
+            {selectedWorkshop && <div className="p-gutter-lg rounded-2xl bg-surface-elevated border border-soft-silk-sand flex flex-col gap-2 shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)]">
               <div className="flex items-start justify-between gap-2">
                 <span className="font-headline text-headline-sm font-semibold text-primary">
                   {selectedWorkshop.name}
@@ -340,7 +340,7 @@ export const HomePage: React.FC = () => {
               >
                 Xem hồ sơ xưởng này →
               </button>
-            </div>
+            </div>}
 
             <div>
               <button

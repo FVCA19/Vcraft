@@ -24,13 +24,7 @@ export const WorkshopProfilePage: React.FC = () => {
     workshops.find((w) => w.id === route.workshopId) || workshops[0];
 
   const workshopProducts = products.filter((p) => p.workshopId === activeWorkshop.id);
-  const displayedProducts =
-    workshopProducts.length >= 3
-      ? workshopProducts.slice(0, 3)
-      : [...workshopProducts, ...products.filter((p) => p.workshopId !== activeWorkshop.id)].slice(
-          0,
-          3
-        );
+  const displayedProducts = workshopProducts.slice(0, 3);
 
   const [bookingOpen, setBookingOpen] = useState(false);
   const [visitorName, setVisitorName] = useState('');

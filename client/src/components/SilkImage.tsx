@@ -47,6 +47,7 @@ export const SilkImage: React.FC<SilkImageProps> = ({
     <img
       src={currentSrc}
       alt={alt}
+      loading="lazy"
       referrerPolicy="no-referrer"
       onError={handleError}
       className={className}

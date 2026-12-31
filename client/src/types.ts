@@ -57,6 +57,7 @@ export interface ProductionBatch {
     location: string;
     artisan: string;
     note: string;
+    images?: string[];
   }[];
 }
 
@@ -73,6 +74,7 @@ export interface Product {
   moq: string;
   spec: string;
   material: string;
+  color?: string;
   description: string;
   image: string;
   fallbackImage: string;

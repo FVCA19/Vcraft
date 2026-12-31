@@ -26,7 +26,7 @@ const AUTH_ROUTES = new Set([
 ]);
 
 const AppRouter: React.FC = () => {
-  const { route, user } = useApp();
+  const { route, user, products, workshops, publicLoading, publicError } = useApp();
 
   if (user?.mustChangePassword && route.path !== '/doi-mat-khau') return <Navigate to="/doi-mat-khau" replace />;
 
@@ -42,6 +42,25 @@ const AppRouter: React.FC = () => {
   }
 
   const hideFooter = route.path === '/ban-do';
+
+  if (publicLoading && ['/', '/san-pham', '/san-pham/chi-tiet', '/xuong-lua'].includes(route.path)) {
+    return <main className="flex-1 p-8" role="status">Đang tải dữ liệu...</main>;
+  }
+  if (publicError && ['/', '/san-pham', '/san-pham/chi-tiet', '/xuong-lua'].includes(route.path)) {
+    return <main className="flex-1 p-8" role="alert">{publicError}</main>;
+  }
+  if (route.path === '/san-pham/chi-tiet' && products.length === 0) {
+    return <main className="flex-1 p-8" role="status">Đang tìm sản phẩm...</main>;
+  }
+  if (route.path === '/san-pham/chi-tiet' && route.productId && !products.some((item) => item.id === route.productId)) {
+    return <main className="flex-1 p-8" role="status">Không tìm thấy sản phẩm.</main>;
+  }
+  if (route.path === '/xuong-lua' && workshops.length === 0) {
+    return <main className="flex-1 p-8" role="status">Đang tìm xưởng...</main>;
+  }
+  if (route.path === '/xuong-lua' && route.workshopId && !workshops.some((item) => item.id === route.workshopId)) {
+    return <main className="flex-1 p-8" role="status">Không tìm thấy xưởng.</main>;
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-surface text-on-surface">
