@@ -29,6 +29,7 @@ export interface QuoteDetail extends QuoteSummary {
   images: { id: number; thumbUrl: string; mediumUrl: string }[];
   buyer: { fullName: string; phone: string | null; email: string | null };
   acceptedBidId: number | null; bids: Bid[]; history: QuoteHistoryItem[]; batches: BatchRef[];
+  myBid?: Bid | null;
 }
 export interface Category { id: number; name: string; slug: string; defaultUnit: Unit }
 

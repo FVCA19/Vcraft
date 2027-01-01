@@ -19,6 +19,7 @@ import { ArtisanPortalPage } from './pages/ArtisanPortalPage';
 import { AdminPortalPage } from './pages/AdminPortalPage';
 import { NotificationsPage } from './pages/NotificationsPage';
 import { ChangePasswordPage } from './pages/ChangePasswordPage';
+import { ProfilePage } from './pages/ProfilePage';
 
 const AUTH_ROUTES = new Set([
   '/dang-ky',
@@ -54,13 +55,13 @@ const AppRouter: React.FC = () => {
     return <main className="flex-1 p-8" role="status">Đang tìm sản phẩm...</main>;
   }
   if (route.path === '/san-pham/chi-tiet' && route.productId && !products.some((item) => item.id === route.productId)) {
-    return <main className="flex-1 p-8" role="status">Không tìm thấy sản phẩm.</main>;
+    return <NotFound />;
   }
   if (route.path === '/xuong-lua' && route.workshopId && workshops.length === 0) {
     return <main className="flex-1 p-8" role="status">Đang tìm xưởng...</main>;
   }
   if (route.path === '/xuong-lua' && route.workshopId && !workshops.some((item) => item.id === route.workshopId)) {
-    return <main className="flex-1 p-8" role="status">Không tìm thấy xưởng.</main>;
+    return <NotFound />;
   }
 
   return (
@@ -79,10 +80,17 @@ const AppRouter: React.FC = () => {
       {route.path === '/artisan' && <ArtisanPortalPage />}
       {route.path === '/admin' && <AdminPortalPage />}
       {route.path === '/thong-bao' && <NotificationsPage />}
+      {route.path === '/ho-so' && <ProfilePage />}
+      {route.path === '/khong-tim-thay' && <NotFound />}
       {!hideFooter && <Footer />}
       <ToastBanner />
     </div>
   );
+};
+
+const NotFound: React.FC = () => {
+  const { navigate } = useApp();
+  return <main className="flex-1 max-w-xl mx-auto px-6 py-24 text-center grid gap-4 content-center"><h1 className="font-display text-headline-lg text-primary">Không tìm thấy trang</h1><p className="text-on-surface-muted">Đường dẫn này không tồn tại hoặc nội dung đã được gỡ.</p><button type="button" onClick={() => navigate('/')} className="justify-self-center rounded-full bg-accent px-6 py-3 text-on-accent">Về trang chủ</button></main>;
 };
 
 export default function App() {

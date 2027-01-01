@@ -4,6 +4,8 @@ export interface ApiUser {
   fullName: string;
   role: 'BUYER' | 'ARTISAN' | 'ADMIN';
   status: string;
+  phone?: string | null;
+  avatarUrl?: string | null;
   workshop: { id: number; slug: string; name: string } | null;
   mustChangePassword: boolean;
 }
@@ -77,6 +79,7 @@ export const authApi = {
 };
 
 export const meApi = {
+  update: (input: { fullName?: string; phone?: string | null; avatarImageId?: number | null }) => apiRequest<ApiUser>('/api/me', { method: 'PATCH', body: JSON.stringify(input) }),
   changePassword: (currentPassword: string, newPassword: string) => apiRequest<void>('/api/me/password', {
     method: 'POST', body: JSON.stringify({ currentPassword, newPassword }),
   }),

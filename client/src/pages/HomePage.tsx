@@ -6,17 +6,16 @@ import { SilkImage } from '../components/SilkImage';
 import { thumbnailForImage } from '../lib/images';
 import { ProductCard } from '../components/ProductCard';
 import { WorkshopCard } from '../components/WorkshopCard';
+import { HomeMapPreview } from '../components/HomeMapPreview';
 
 export const HomePage: React.FC = () => {
   const { navigate, products, workshops, news } = useApp();
-  const [activePinId, setActivePinId] = useState<string>('trieu-van-mao');
-  const [mapZoom, setMapZoom] = useState<number>(1);
+  const [activePinId, setActivePinId] = useState<string>('');
 
   const featuredProducts = products.slice(0, 4);
   const featuredWorkshops = workshops.slice(0, 3);
-  const previewPins = workshops.slice(0, 3);
   const selectedWorkshop =
-    previewPins.find((w) => w.id === activePinId) || previewPins[0];
+    workshops.find((w) => w.id === activePinId) || workshops[0];
   const visibleNews = news.filter((n) => n.published).slice(0, 3);
 
   return (
@@ -205,98 +204,7 @@ export const HomePage: React.FC = () => {
       {/* 4. Bản đồ số Làng nghề Preview */}
       <section className="max-w-[1440px] mx-auto px-4 sm:px-gutter-xl py-section">
         <div className="relative bg-champagne-cream rounded-3xl border border-soft-silk-sand p-gutter-lg lg:p-gutter-xl shadow-[0_10px_30px_-10px_var(--color-shadow-sand-08)] overflow-hidden grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-          {/* Left: Stylized Sepia Map */}
-          <div className="lg:col-span-7 relative min-h-[380px] rounded-2xl overflow-hidden border border-soft-silk-sand bg-map-paper">
-            <div
-              className="w-full h-full min-h-[380px] relative transition-transform duration-200 origin-center"
-              style={{ transform: `scale(${mapZoom})` }}
-            >
-              <svg
-                viewBox="0 0 800 480"
-                className="w-full h-full object-cover min-h-[380px]"
-                role="img"
-                aria-label="Bản đồ số Làng lụa Vạn Phúc"
-              >
-                <rect width="800" height="480" fill="var(--color-map-paper)" />
-                <path
-                  d="M0 120 H800 M0 240 H800 M0 360 H800 M160 0 V480 M320 0 V480 M480 0 V480 M640 0 V480"
-                  stroke="var(--color-soft-silk-sand)"
-                  strokeWidth="1"
-                />
-                <path
-                  d="M-20 420 Q 180 340, 380 370 T 820 290"
-                  fill="none"
-                  stroke="var(--color-map-water)"
-                  strokeWidth="28"
-                  strokeLinecap="round"
-                />
-                <path d="M80 95 L720 145" stroke="var(--color-map-road)" strokeWidth="14" strokeLinecap="round" />
-                <path d="M220 40 L290 430" stroke="var(--color-map-road)" strokeWidth="12" strokeLinecap="round" />
-                <path d="M460 70 L430 410" stroke="var(--color-map-road)" strokeWidth="10" strokeLinecap="round" />
-                <path d="M130 230 L680 260" stroke="var(--color-map-road)" strokeWidth="10" strokeLinecap="round" />
-                <text
-                  x="330"
-                  y="114"
-                  fill="var(--color-on-surface-muted)"
-                  fontSize="13"
-                  fontFamily="var(--font-body)"
-                  fontWeight="600"
-                >
-                  Phố Lụa Vạn Phúc
-                </text>
-                <text
-                  x="535"
-                  y="346"
-                  fill="var(--color-primary)"
-                  fontSize="12"
-                  fontFamily="var(--font-body)"
-                >
-                  Sông Nhuệ
-                </text>
-              </svg>
-
-              {previewPins.map((pin) => {
-                const isActive = pin.id === selectedWorkshop?.id;
-                return (
-                  <button
-                    key={pin.id}
-                    type="button"
-                    onClick={() => setActivePinId(pin.id)}
-                    style={{ top: pin.mapPosition.previewTop, left: pin.mapPosition.previewLeft }}
-                    className={`absolute -translate-x-1/2 -translate-y-1/2 flex items-center gap-1.5 px-3.5 py-1.5 rounded-full shadow-md font-label text-label-md font-medium whitespace-nowrap transition-all hover:scale-105 ${
-                      isActive ? 'bg-accent text-on-accent z-10' : 'bg-primary text-on-primary'
-                    }`}
-                  >
-                    <MapPin className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>{pin.shortName}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="absolute top-4 left-4 flex flex-col bg-surface-elevated rounded-xl border border-soft-silk-sand shadow-sm overflow-hidden z-10">
-              <button
-                type="button"
-                aria-label="Phóng to bản đồ"
-                onClick={() => setMapZoom((z) => Math.min(1.4, Number((z + 0.15).toFixed(2))))}
-                className="w-8 h-8 flex items-center justify-center text-primary hover:bg-champagne-cream border-b border-soft-silk-sand font-title text-title-md font-semibold"
-              >
-                +
-              </button>
-              <button
-                type="button"
-                aria-label="Thu nhỏ bản đồ"
-                onClick={() => setMapZoom((z) => Math.max(0.85, Number((z - 0.15).toFixed(2))))}
-                className="w-8 h-8 flex items-center justify-center text-primary hover:bg-champagne-cream font-title text-title-md font-semibold"
-              >
-                −
-              </button>
-            </div>
-
-            <div className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-surface-elevated/95 border border-soft-silk-sand font-mono text-mono-sm text-on-surface-muted z-10">
-              Bản đồ Vạn Phúc
-            </div>
-          </div>
+          <HomeMapPreview selectedSlug={selectedWorkshop?.id || ''} onSelect={setActivePinId} />
 
           {/* Right: Workshop Highlight Card */}
           <div className="lg:col-span-5 flex flex-col gap-gutter-lg">
@@ -328,7 +236,7 @@ export const HomePage: React.FC = () => {
                 </span>
               </div>
               <p className="font-body text-body-md text-on-surface-muted">
-                {selectedWorkshop.shortAddress}, Hà Đông · {selectedWorkshop.loomsCount} khung cửi
+                {selectedWorkshop.shortAddress}
               </p>
               <p className="font-label text-label-md font-medium text-primary">
                 Thế mạnh: {selectedWorkshop.specialty}

@@ -1,28 +1,33 @@
 import React, { useState, useEffect } from 'react';
-import { Check, FileText, QrCode, X } from 'lucide-react';
+import { Check, FileText, QrCode } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SilkImage } from '../components/SilkImage';
 import { formatVnd } from '../data/mockData';
+import { publicApi } from '../lib/publicApi';
+import type { ProductionBatch } from '../types';
 
 export const ProductDetailPage: React.FC = () => {
-  const { route, navigate, products, workshops, batches, user, addRfq, showToast } = useApp();
+  const { route, navigate, products, workshops, user, showToast } = useApp();
   const product = products.find((p) => p.id === route.productId) || products[0];
   const workshop = workshops.find((w) => w.id === product.workshopId) || workshops[0];
-  const productBatches = batches.filter(
-    (b) => product.batchCodes.includes(b.code) || b.productId === product.id
-  );
+  const [productBatches, setProductBatches] = useState<ProductionBatch[]>([]);
 
   const [selectedThumbIdx, setSelectedThumbIdx] = useState(0);
   const [tracePreviewCode, setTracePreviewCode] = useState<string | null>(null);
-  const [rfqModalOpen, setRfqModalOpen] = useState(false);
-  const [quantity, setQuantity] = useState('50 mét');
-  const [targetDate, setTargetDate] = useState('2027-01-20');
-  const [note, setNote] = useState('');
 
   useEffect(() => {
     setSelectedThumbIdx(0);
     setTracePreviewCode(null);
   }, [product.id]);
+
+  useEffect(() => {
+    let active = true;
+    if (product.batchCodes.length === 0) { setProductBatches([]); return; }
+    Promise.all(product.batchCodes.map((code) => publicApi.batch(code))).then((rows) => {
+      if (active) setProductBatches(rows);
+    }).catch(() => { if (active) setProductBatches([]); });
+    return () => { active = false; };
+  }, [product.batchCodes.join(',')]);
 
   const activeImage = product.gallery[selectedThumbIdx] || {
     url: product.image,
@@ -36,25 +41,7 @@ export const ProductDetailPage: React.FC = () => {
       navigate('/dang-nhap');
       return;
     }
-    setRfqModalOpen(true);
-  };
-
-  const handleSubmitRfq = (e: React.FormEvent) => {
-    e.preventDefault();
-    const created = addRfq({
-      productId: product.id,
-      productName: product.name,
-      workshopId: workshop.id,
-      workshopName: workshop.name,
-      buyerName: user?.name || 'Nguyễn Minh Anh',
-      buyerEmail: user?.email || 'minhanh@thuonghieulua.vn',
-      quantity,
-      targetDate: targetDate.split('-').reverse().join('/'),
-      note: note.trim() || 'Cần nhận mẫu vải và báo giá sỉ trực tiếp từ xưởng.',
-    });
-    setRfqModalOpen(false);
-    setNote('');
-    showToast(`Đã gửi yêu cầu báo giá ${created.id} tới ${workshop.shortName}.`);
+    if (user.role !== 'buyer') { showToast('Chỉ tài khoản khách mua sỉ mới tạo được yêu cầu báo giá.'); return; }
     navigate('/buyer/bao-gia');
   };
 
@@ -232,115 +219,6 @@ export const ProductDetailPage: React.FC = () => {
         </div>
       </section>
 
-      {/* Wholesale RFQ Modal */}
-      {rfqModalOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-primary/50 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="rfq-modal-title"
-        >
-          <div className="w-full max-w-lg bg-surface-elevated rounded-3xl border border-soft-silk-sand p-gutter-xl shadow-2xl flex flex-col gap-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <span className="font-label text-label-md font-medium text-on-accent-container">
-                  Gửi trực tiếp tới {workshop.shortName}
-                </span>
-                <h2 id="rfq-modal-title" className="font-display text-headline-md font-semibold text-primary mt-0.5">
-                  Yêu cầu báo giá sỉ
-                </h2>
-              </div>
-              <button
-                type="button"
-                aria-label="Đóng"
-                onClick={() => setRfqModalOpen(false)}
-                className="w-9 h-9 rounded-full bg-champagne-cream flex items-center justify-center text-primary hover:bg-soft-silk-sand"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmitRfq} className="flex flex-col gap-4">
-              <div className="p-3.5 rounded-2xl bg-champagne-cream border border-soft-silk-sand flex items-center gap-3">
-                <SilkImage
-                  src={product.image}
-                  fallbackSrc={product.fallbackImage}
-                  alt={product.name}
-                  className="w-14 h-14 rounded-xl object-cover shrink-0"
-                />
-                <div className="min-w-0">
-                  <p className="font-headline text-title-md font-semibold text-primary truncate">
-                    {product.name}
-                  </p>
-                  <p className="font-body text-body-md text-on-surface-muted tabular-nums">
-                    Giá tham khảo: {product.priceUnit} · {product.moq}
-                  </p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="rfq-qty" className="font-label text-label-lg font-medium text-on-surface">
-                    Số lượng dự kiến
-                  </label>
-                  <input
-                    id="rfq-qty"
-                    type="text"
-                    required
-                    value={quantity}
-                    onChange={(e) => setQuantity(e.target.value)}
-                    placeholder="VD: 50 mét"
-                    className="rounded-xl bg-surface border border-soft-silk-sand px-4 py-2.5 font-body text-body-md text-on-surface focus:border-accent"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="rfq-date" className="font-label text-label-lg font-medium text-on-surface">
-                    Ngày cần giao hàng
-                  </label>
-                  <input
-                    id="rfq-date"
-                    type="date"
-                    required
-                    value={targetDate}
-                    onChange={(e) => setTargetDate(e.target.value)}
-                    className="rounded-xl bg-surface border border-soft-silk-sand px-4 py-2.5 font-body text-body-md text-on-surface focus:border-accent"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="rfq-note" className="font-label text-label-lg font-medium text-on-surface">
-                  Ghi chú màu sắc, đóng gói &amp; yêu cầu mẫu
-                </label>
-                <textarea
-                  id="rfq-note"
-                  rows={3}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Mô tả màu nhuộm, quy cách cắt khổ hoặc nhu cầu gắn tem QR truy xuất..."
-                  className="rounded-xl bg-surface border border-soft-silk-sand px-4 py-2.5 font-body text-body-md text-on-surface focus:border-accent"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setRfqModalOpen(false)}
-                  className="px-5 py-2.5 rounded-full border border-soft-silk-sand bg-surface text-primary font-label text-label-md font-medium"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-full bg-accent text-on-accent font-label text-label-lg font-medium hover:opacity-90"
-                >
-                  Gửi yêu cầu báo giá
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </main>
   );
 };

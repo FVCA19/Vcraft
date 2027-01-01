@@ -5,32 +5,18 @@ import { notificationsApi } from '../lib/notificationsApi';
 import { newsApi } from '../lib/newsApi';
 import { publicApi } from '../lib/publicApi';
 import type {
-  AppNotification,
   AuthUser,
   NewsArticle,
   Product,
   ProductionBatch,
-  RfqRequest,
   RoutePath,
   RouteState,
   UserRole,
-  VisitBooking,
   Workshop,
 } from '../types';
-import {
-  INITIAL_NOTIFICATIONS,
-  INITIAL_RFQS,
-} from '../data/mockData';
 
 const STORAGE_KEYS = {
   user: 'vcraft_auth_user',
-  rfqs: 'vcraft_rfqs',
-  visits: 'vcraft_visits',
-  workshops: 'vcraft_workshops',
-  products: 'vcraft_products',
-  batches: 'vcraft_batches',
-  news: 'vcraft_news',
-  notifications: 'vcraft_notifications',
 };
 
 function readJson<T>(key: string, fallback: T): T {
@@ -55,6 +41,8 @@ function parseLocationToRoute(pathPart: string, search: string): RouteState {
     '/dang-ky',
     '/dang-nhap',
     '/doi-mat-khau',
+    '/ho-so',
+    '/khong-tim-thay',
     '/truy-xuat',
     '/buyer/bao-gia',
     '/buyer/bao-gia/chi-tiet',
@@ -72,7 +60,7 @@ function parseLocationToRoute(pathPart: string, search: string): RouteState {
   ] as const;
   const matched = dynamic.find(({ pattern }) => pattern.test(pathPart));
   const path = oldLoginPaths.includes(pathPart) ? '/dang-nhap'
-    : matched?.path ?? (validPaths.includes(pathPart as RoutePath) ? (pathPart as RoutePath) : '/');
+    : matched?.path ?? (validPaths.includes(pathPart as RoutePath) ? (pathPart as RoutePath) : '/khong-tim-thay');
   return {
     path,
     productId: matched?.key === 'productId' ? decodeURIComponent(pathPart.split('/')[2]) : params.get('product') || undefined,
@@ -111,22 +99,8 @@ interface AppContextValue {
   publicLoading: boolean;
   publicError: string | null;
   news: NewsArticle[];
-  rfqs: RfqRequest[];
-  visits: VisitBooking[];
-  notifications: AppNotification[];
   unreadCount: number;
   refreshUnreadCount: () => Promise<void>;
-  addRfq: (payload: Omit<RfqRequest, 'id' | 'createdAt' | 'status'>) => RfqRequest;
-  replyRfq: (id: string, quotedPrice: string, artisanReply: string) => void;
-  acceptRfq: (id: string) => void;
-  addVisitBooking: (payload: Omit<VisitBooking, 'id' | 'createdAt'>) => VisitBooking;
-  addProduct: (product: Omit<Product, 'id'>) => Product;
-  addBatch: (batch: ProductionBatch) => void;
-  toggleWorkshopVerification: (workshopId: string) => void;
-  verifyCertificate: (workshopId: string, certId: string) => void;
-  addNewsArticle: (article: Omit<NewsArticle, 'id'>) => void;
-  toggleNewsPublish: (newsId: string) => void;
-  markAllNotificationsRead: () => void;
   toast: string | null;
   showToast: (message: string) => void;
 }
@@ -144,15 +118,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [publicLoading, setPublicLoading] = useState(true);
   const [publicError, setPublicError] = useState<string | null>(null);
   const [news, setNews] = useState<NewsArticle[]>([]);
-  const [rfqs, setRfqs] = useState<RfqRequest[]>(() =>
-    readJson<RfqRequest[]>(STORAGE_KEYS.rfqs, INITIAL_RFQS)
-  );
-  const [visits, setVisits] = useState<VisitBooking[]>(() =>
-    readJson<VisitBooking[]>(STORAGE_KEYS.visits, [])
-  );
-  const [notifications, setNotifications] = useState<AppNotification[]>(() =>
-    readJson<AppNotification[]>(STORAGE_KEYS.notifications, INITIAL_NOTIFICATIONS)
-  );
   const [toast, setToast] = useState<string | null>(null);
   const [remoteUnreadCount, setRemoteUnreadCount] = useState<number | null>(null);
 
@@ -206,7 +171,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       try {
         const result = await notificationsApi.unreadCount();
         if (active) setRemoteUnreadCount(result.count);
-      } catch { /* API thông báo chưa có: giữ dữ liệu mẫu cho bản xem trước. */ }
+      } catch { if (active) setRemoteUnreadCount(0); }
     };
     void poll();
     const timer = window.setInterval(() => void poll(), 30_000);
@@ -254,24 +219,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     } catch {}
   }, [user]);
 
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.rfqs, JSON.stringify(rfqs));
-    } catch {}
-  }, [rfqs]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.visits, JSON.stringify(visits));
-    } catch {}
-  }, [visits]);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEYS.notifications, JSON.stringify(notifications));
-    } catch {}
-  }, [notifications]);
-
   const navigate = useCallback((next: RouteState | RoutePath) => {
     const target: RouteState = typeof next === 'string' ? { path: next } : next;
     routerNavigate(routeToUrl(target));
@@ -285,7 +232,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const initials = parts.slice(-2).map((part) => part[0]).join('').toUpperCase();
     setUser({ role, name, email: profile.email, initials,
       label: role === 'buyer' ? 'Đơn sỉ' : role === 'artisan' ? 'Nghệ nhân' : 'Quản trị',
-      workshopId: profile.workshop?.slug, mustChangePassword: profile.mustChangePassword });
+      workshopId: profile.workshop?.slug, mustChangePassword: profile.mustChangePassword, avatarUrl: profile.avatarUrl });
   }, []);
 
   const logout = useCallback(async () => {
@@ -299,162 +246,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }
   }, [navigate, route.path, showToast]);
 
-  const pushNotification = useCallback((notif: Omit<AppNotification, 'id' | 'time' | 'read'>) => {
-    setNotifications((prev) => [
-      {
-        ...notif,
-        id: `notif-${Date.now()}`,
-        time: 'Vừa xong',
-        read: false,
-      },
-      ...prev,
-    ]);
-  }, []);
-
-  const addRfq = useCallback(
-    (payload: Omit<RfqRequest, 'id' | 'createdAt' | 'status'>) => {
-      const now = new Date();
-      const dd = String(now.getDate()).padStart(2, '0');
-      const mm = String(now.getMonth() + 1).padStart(2, '0');
-      const created: RfqRequest = {
-        ...payload,
-        id: `RFQ-2026-${Math.floor(200 + Math.random() * 799)}`,
-        createdAt: `${dd}/${mm}/${now.getFullYear()}`,
-        status: 'pending',
-      };
-      setRfqs((prev) => [created, ...prev]);
-      pushNotification({
-        title: `Đã gửi yêu cầu báo giá ${created.id}`,
-        message: `${created.productName} (${created.quantity}) tới ${created.workshopName}.`,
-        type: 'rfq',
-        roleTarget: 'all',
-      });
-      return created;
-    },
-    [pushNotification]
-  );
-
-  const replyRfq = useCallback(
-    (id: string, quotedPrice: string, artisanReply: string) => {
-      setRfqs((prev) =>
-        prev.map((r) => (r.id === id ? { ...r, status: 'quoted', quotedPrice, artisanReply } : r))
-      );
-      pushNotification({
-        title: `Xưởng đã phản hồi báo giá ${id}`,
-        message: `Giá chào: ${quotedPrice}.`,
-        type: 'rfq',
-        roleTarget: 'buyer',
-      });
-      showToast('Đã gửi báo giá phản hồi cho đối tác mua sỉ.');
-    },
-    [pushNotification, showToast]
-  );
-
-  const acceptRfq = useCallback(
-    (id: string) => {
-      setRfqs((prev) => prev.map((r) => (r.id === id ? { ...r, status: 'accepted' } : r)));
-      showToast(`Đã xác nhận đặt hàng cho yêu cầu ${id}.`);
-    },
-    [showToast]
-  );
-
-  const addVisitBooking = useCallback(
-    (payload: Omit<VisitBooking, 'id' | 'createdAt'>) => {
-      const booking: VisitBooking = {
-        ...payload,
-        id: `VISIT-${Date.now()}`,
-        createdAt: new Date().toLocaleDateString('vi-VN'),
-      };
-      setVisits((prev) => [booking, ...prev]);
-      pushNotification({
-        title: 'Đặt lịch thăm xưởng thành công',
-        message: `${payload.workshopName} vào ngày ${payload.date} (${payload.guests} khách).`,
-        type: 'event',
-        roleTarget: 'all',
-      });
-      return booking;
-    },
-    [pushNotification]
-  );
-
-  const addProduct = useCallback(
-    (product: Omit<Product, 'id'>) => {
-      const id = `sp-${Date.now()}`;
-      const next: Product = { ...product, id };
-      setProducts((prev) => [next, ...prev]);
-      showToast(`Đã thêm sản phẩm "${product.name}" lên danh mục.`);
-      return next;
-    },
-    [showToast]
-  );
-
-  const addBatch = useCallback(
-    (batch: ProductionBatch) => {
-      setBatches((prev) => [batch, ...prev]);
-      setProducts((prev) =>
-        prev.map((p) =>
-          p.id === batch.productId && !p.batchCodes.includes(batch.code)
-            ? { ...p, batchCodes: [batch.code, ...p.batchCodes] }
-            : p
-        )
-      );
-      showToast(`Đã phát hành mã truy xuất ${batch.code}.`);
-    },
-    [showToast]
-  );
-
-  const toggleWorkshopVerification = useCallback(
-    (workshopId: string) => {
-      setWorkshops((prev) =>
-        prev.map((w) => (w.id === workshopId ? { ...w, verified: !w.verified } : w))
-      );
-      showToast('Đã cập nhật trạng thái xác thực hộ xưởng.');
-    },
-    [showToast]
-  );
-
-  const verifyCertificate = useCallback(
-    (workshopId: string, certId: string) => {
-      setWorkshops((prev) =>
-        prev.map((w) =>
-          w.id === workshopId
-            ? {
-                ...w,
-                certificates: w.certificates.map((c) =>
-                  c.id === certId ? { ...c, status: 'verified' } : c
-                ),
-              }
-            : w
-        )
-      );
-      showToast('Đã phê duyệt chứng nhận chất lượng.');
-    },
-    [showToast]
-  );
-
-  const addNewsArticle = useCallback(
-    (article: Omit<NewsArticle, 'id'>) => {
-      setNews((prev) => [{ ...article, id: `news-${Date.now()}` }, ...prev]);
-      showToast('Đã xuất bản bài viết mới lên mục Tin tức.');
-    },
-    [showToast]
-  );
-
-  const toggleNewsPublish = useCallback(
-    (newsId: string) => {
-      setNews((prev) =>
-        prev.map((n) => (n.id === newsId ? { ...n, published: !n.published } : n))
-      );
-      showToast('Đã cập nhật trạng thái hiển thị bài viết.');
-    },
-    [showToast]
-  );
-
-  const markAllNotificationsRead = useCallback(() => {
-    setNotifications((prev) => prev.map((n) => ({ ...n, read: true })));
-  }, []);
-
-  const unreadCount = remoteUnreadCount ?? notifications.filter((n) => !n.read).length;
+  const unreadCount = remoteUnreadCount ?? 0;
 
   return (
     <AppContext.Provider
@@ -470,22 +262,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         publicLoading,
         publicError,
         news,
-        rfqs,
-        visits,
-        notifications,
         unreadCount,
         refreshUnreadCount,
-        addRfq,
-        replyRfq,
-        acceptRfq,
-        addVisitBooking,
-        addProduct,
-        addBatch,
-        toggleWorkshopVerification,
-        verifyCertificate,
-        addNewsArticle,
-        toggleNewsPublish,
-        markAllNotificationsRead,
         toast,
         showToast,
       }}

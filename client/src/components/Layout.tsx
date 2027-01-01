@@ -109,6 +109,7 @@ export const Header: React.FC = () => {
                   {user.label}
                 </span>
               </button>
+              <button type="button" onClick={() => navigate('/ho-so')} className="hidden sm:inline-flex px-3 py-2 rounded-full border border-soft-silk-sand text-primary font-label text-label-md">Hồ sơ</button>
               <button
                 type="button"
                 onClick={logout}
@@ -166,6 +167,8 @@ export const Header: React.FC = () => {
               Đăng ký Khách mua sỉ
             </button>
           ) : (
+            <div className="grid gap-2">
+            <button type="button" onClick={() => { navigate('/ho-so'); setMobileOpen(false); }} className="px-4 py-2.5 rounded-full border border-soft-silk-sand text-primary">Hồ sơ cá nhân</button>
             <button
               type="button"
               onClick={() => {
@@ -176,6 +179,7 @@ export const Header: React.FC = () => {
             >
               Đăng xuất
             </button>
+            </div>
           )}
         </div>
       )}

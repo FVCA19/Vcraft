@@ -8,6 +8,7 @@ export interface AuthUser {
   label: string;
   workshopId?: string;
   mustChangePassword?: boolean;
+  avatarUrl?: string | null;
 }
 
 export type RoutePath =
@@ -21,6 +22,8 @@ export type RoutePath =
   | '/dang-ky'
   | '/dang-nhap'
   | '/doi-mat-khau'
+  | '/ho-so'
+  | '/khong-tim-thay'
   | '/truy-xuat'
   | '/buyer/bao-gia'
   | '/buyer/bao-gia/chi-tiet'

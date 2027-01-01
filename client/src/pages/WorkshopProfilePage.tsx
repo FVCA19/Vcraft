@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { BadgeCheck, Check, MapPin, X } from 'lucide-react';
+import React from 'react';
+import { BadgeCheck, Check, MapPin } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { SilkImage } from '../components/SilkImage';
 import { thumbnailForImage } from '../lib/images';
@@ -19,37 +19,13 @@ function badgeStyle(variant: Product['badgeVariant']) {
 }
 
 export const WorkshopProfilePage: React.FC = () => {
-  const { route, navigate, workshops, products, addVisitBooking, showToast } = useApp();
+  const { route, navigate, workshops, products } = useApp();
   const activeWorkshop =
     workshops.find((w) => w.id === route.workshopId) || workshops[0];
 
   const workshopProducts = products.filter((p) => p.workshopId === activeWorkshop.id);
   const displayedProducts = workshopProducts.slice(0, 3);
 
-  const [bookingOpen, setBookingOpen] = useState(false);
-  const [visitorName, setVisitorName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [visitDate, setVisitDate] = useState('2026-12-26');
-  const [guests, setGuests] = useState(4);
-  const [note, setNote] = useState('');
-
-  const handleBookVisit = (e: React.FormEvent) => {
-    e.preventDefault();
-    addVisitBooking({
-      workshopId: activeWorkshop.id,
-      workshopName: activeWorkshop.name,
-      visitorName: visitorName.trim() || 'Khách tham quan',
-      phone: phone.trim(),
-      date: visitDate.split('-').reverse().join('/'),
-      guests,
-      note: note.trim(),
-    });
-    setBookingOpen(false);
-    setVisitorName('');
-    setPhone('');
-    setNote('');
-    showToast(`Đã xác nhận lịch hẹn thăm ${activeWorkshop.shortName}.`);
-  };
 
   return (
     <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-gutter-xl py-gutter-xl flex flex-col gap-gutter-xl">
@@ -148,13 +124,12 @@ export const WorkshopProfilePage: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center gap-gutter-sm shrink-0">
-            <button
-              type="button"
-              onClick={() => setBookingOpen(true)}
+            {activeWorkshop.phone && <a
+              href={`tel:${activeWorkshop.phone.replace(/[^+\d]/g, '')}`}
               className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full bg-accent text-on-accent font-label text-label-lg font-medium hover:opacity-90 transition-opacity shadow-[0_8px_20px_-6px_var(--color-shadow-accent-40)] whitespace-nowrap"
             >
-              Đặt lịch thăm xưởng
-            </button>
+              Liên hệ xưởng
+            </a>}
           </div>
         </div>
       </section>
@@ -360,130 +335,6 @@ export const WorkshopProfilePage: React.FC = () => {
         </aside>
       </section>
 
-      {/* Visit Booking Modal */}
-      {bookingOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-primary/50 backdrop-blur-xs p-4"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="booking-modal-title"
-        >
-          <div className="w-full max-w-lg bg-surface-elevated rounded-3xl border border-soft-silk-sand p-gutter-xl shadow-2xl flex flex-col gap-5">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <span className="font-label text-label-md font-medium text-on-accent-container">
-                  {activeWorkshop.shortName}
-                </span>
-                <h2 id="booking-modal-title" className="font-display text-headline-md font-semibold text-primary mt-0.5">
-                  Đặt lịch thăm xưởng &amp; xem mẫu
-                </h2>
-              </div>
-              <button
-                type="button"
-                aria-label="Đóng"
-                onClick={() => setBookingOpen(false)}
-                className="w-9 h-9 rounded-full bg-champagne-cream flex items-center justify-center text-primary"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form onSubmit={handleBookVisit} className="flex flex-col gap-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="visit-name" className="font-label text-label-lg font-medium text-on-surface">
-                    Họ và tên
-                  </label>
-                  <input
-                    id="visit-name"
-                    type="text"
-                    required
-                    value={visitorName}
-                    onChange={(e) => setVisitorName(e.target.value)}
-                    placeholder="Trần Hải Yến"
-                    className="rounded-xl bg-surface border border-soft-silk-sand px-4 py-2.5 font-body text-body-md"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="visit-phone" className="font-label text-label-lg font-medium text-on-surface">
-                    Số điện thoại
-                  </label>
-                  <input
-                    id="visit-phone"
-                    type="tel"
-                    required
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="0912 345 678"
-                    className="rounded-xl bg-surface border border-soft-silk-sand px-4 py-2.5 font-body text-body-md"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="visit-date" className="font-label text-label-lg font-medium text-on-surface">
-                    Ngày dự kiến
-                  </label>
-                  <input
-                    id="visit-date"
-                    type="date"
-                    required
-                    value={visitDate}
-                    onChange={(e) => setVisitDate(e.target.value)}
-                    className="rounded-xl bg-surface border border-soft-silk-sand px-4 py-2.5 font-body text-body-md"
-                  />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <label htmlFor="visit-guests" className="font-label text-label-lg font-medium text-on-surface">
-                    Số lượng khách
-                  </label>
-                  <input
-                    id="visit-guests"
-                    type="number"
-                    min={1}
-                    max={40}
-                    required
-                    value={guests}
-                    onChange={(e) => setGuests(Number(e.target.value))}
-                    className="rounded-xl bg-surface border border-soft-silk-sand px-4 py-2.5 font-body text-body-md tabular-nums"
-                  />
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-1.5">
-                <label htmlFor="visit-note" className="font-label text-label-lg font-medium text-on-surface">
-                  Mục đích tham quan (tùy chọn)
-                </label>
-                <textarea
-                  id="visit-note"
-                  rows={2}
-                  value={note}
-                  onChange={(e) => setNote(e.target.value)}
-                  placeholder="Tham quan khung cửi, trải nghiệm dệt hoặc làm việc đơn hàng sỉ B2B..."
-                  className="rounded-xl bg-surface border border-soft-silk-sand px-4 py-2.5 font-body text-body-md"
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setBookingOpen(false)}
-                  className="px-5 py-2.5 rounded-full border border-soft-silk-sand bg-surface text-primary font-label text-label-md font-medium"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  className="px-6 py-2.5 rounded-full bg-accent text-on-accent font-label text-label-lg font-medium hover:opacity-90"
-                >
-                  Xác nhận lịch hẹn
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </main>
   );
 };

@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { ApiError } from '../lib/api';
 import { draftImageStore } from '../lib/draftImageStore';
 import { quotesApi, type Category, type QuoteInput, type Unit } from '../lib/quotesApi';
-import { mockApi } from '../data/mockApi';
 import { Button } from './Button';
 
 interface QuoteDraft {
@@ -24,7 +23,7 @@ function loadDraft(key: string): QuoteDraft {
   }
 }
 
-export function QuoteWizard({ email, apiAvailable, onClose, onDone }: { email: string; apiAvailable: boolean; onClose: () => void; onDone: (code: string) => void }) {
+export function QuoteWizard({ email, onClose, onDone }: { email: string; onClose: () => void; onDone: (code: string) => void }) {
   const draftKey = `vcraft_quote_draft_${email}`;
   const imageKey = `${draftKey}_logo`;
   const [draft, setDraft] = useState<QuoteDraft>(() => loadDraft(draftKey));
@@ -39,8 +38,8 @@ export function QuoteWizard({ email, apiAvailable, onClose, onDone }: { email: s
 
   useEffect(() => {
     let active = true;
-    void quotesApi.categories().then((result) => { if (active) setCategories(result); }).catch(() => {
-      if (active) setCategories(mockApi.categories().data);
+    void quotesApi.categories().then((result) => { if (active) setCategories(result); }).catch((cause: unknown) => {
+      if (active) setError(cause instanceof Error ? cause.message : 'Không tải được danh mục.');
     });
     void draftImageStore.get(imageKey).then((file) => { if (active && file) setLogo(file); }).catch(() => undefined);
     return () => { active = false; };
@@ -81,7 +80,6 @@ export function QuoteWizard({ email, apiAvailable, onClose, onDone }: { email: s
   };
 
   const submit = async () => {
-    if (!apiAvailable) { setError('API báo giá chưa có trên máy chủ hiện tại. Bản nháp đã được lưu trên thiết bị.'); return; }
     const firstError = validateStep(0) || validateStep(1);
     if (firstError) { setError(firstError); return; }
     setBusy(true);
